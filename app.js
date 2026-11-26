@@ -9,6 +9,10 @@
  * ========================================================================= */
 
 const API_URL = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/books";
+const UPLOAD_URL_API = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/upload-url";
+
+/** 업로드 가능한 사진 최대 크기 (5MB) */
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /* ===========================================================
  * 데이터 계층
@@ -23,12 +27,15 @@ async function loadProducts() {
   return Array.isArray(data) ? data : (data.items ?? data.books ?? []);
 }
 
-/** POST /books → { title, course, price } 전송 */
-async function saveProduct({ title, course, price }) {
+/** POST /books → { title, course, price, imageUrl? } 전송 */
+async function saveProduct({ title, course, price, imageUrl }) {
+  const payload = { title, course, price };
+  // 사진을 올린 경우에만 imageUrl 포함
+  if (imageUrl) payload.imageUrl = imageUrl;
   const res = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, course, price }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     let msg = `등록 실패 (${res.status})`;
@@ -83,12 +90,39 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+/**
+ * 사진을 S3에 presigned URL로 업로드하고, 접근 가능한 imageUrl을 반환.
+ *   1) POST /upload-url  { contentType } → { uploadUrl, imageUrl }
+ *   2) PUT uploadUrl     (body: file, Content-Type: file.type)
+ */
+async function uploadImage(file) {
+  // 1) presigned URL 발급
+  const res = await fetch(UPLOAD_URL_API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contentType: file.type }),
+  });
+  if (!res.ok) throw new Error(`업로드 주소 발급 실패 (${res.status})`);
+  const { uploadUrl, imageUrl } = await res.json();
+  if (!uploadUrl || !imageUrl) throw new Error("업로드 주소를 받지 못했습니다.");
+
+  // 2) S3로 사진 PUT 업로드
+  const put = await fetch(uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type },
+  });
+  if (!put.ok) throw new Error(`사진 업로드 실패 (${put.status})`);
+
+  return imageUrl;
+}
+
 /** 사진 없으면 폴백 박스 */
 function buildImageHtml(product, cls) {
   const fallback = `<div class="img-fallback ${cls}"><span>📦</span></div>`;
-  if (!product.image) return fallback;
+  if (!product.imageUrl) return fallback;
   const fb = fallback.replace(/"/g, "&quot;");
-  return `<img class="${cls}" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.title)}" onerror="this.outerHTML='${fb}'" />`;
+  return `<img class="${cls}" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.title)}" onerror="this.outerHTML='${fb}'" />`;
 }
 
 /* ===========================================================
@@ -282,13 +316,33 @@ const imagePreview   = document.getElementById("imagePreview");
 const imagePreviewImg = document.getElementById("imagePreviewImg");
 const subjectInput   = document.getElementById("subjectInput");
 
+/** 등록 시 업로드할 원본 사진 File (사진 미선택 시 null) */
+let selectedImageFile = null;
+
 priceInput.addEventListener("input", () => {
   priceInput.value = priceInput.value.replace(/[^0-9]/g, "");
 });
 
 imageInput.addEventListener("change", () => {
   const file = imageInput.files?.[0];
-  if (!file) { imagePreview.hidden = true; imagePreviewImg.removeAttribute("src"); return; }
+  if (!file) {
+    selectedImageFile = null;
+    imagePreview.hidden = true;
+    imagePreviewImg.removeAttribute("src");
+    return;
+  }
+  // 5MB 초과 시 선택 취소
+  if (file.size > MAX_IMAGE_BYTES) {
+    showFormAlert("사진은 5MB 이하로 올려 주세요");
+    selectedImageFile = null;
+    imageInput.value = "";
+    imagePreview.hidden = true;
+    imagePreviewImg.removeAttribute("src");
+    return;
+  }
+  hideFormAlert();
+  selectedImageFile = file;
+  // 미리보기 표시
   const reader = new FileReader();
   reader.onload = () => { imagePreviewImg.src = String(reader.result); imagePreview.hidden = false; };
   reader.readAsDataURL(file);
@@ -300,6 +354,7 @@ function hideFormAlert()     { formAlert.hidden = true; formAlert.textContent = 
 function openForm() {
   productForm.reset();
   hideFormAlert();
+  selectedImageFile = null;
   imagePreview.hidden = true;
   imagePreviewImg.removeAttribute("src");
   showView("form");
@@ -316,6 +371,12 @@ productForm.addEventListener("submit", async (e) => {
   if (!title)            { showFormAlert("제목을 입력해 주세요."); return; }
   if (!price)            { showFormAlert("가격을 입력해 주세요."); return; }
 
+  // 사진 5MB 초과 시 등록 차단
+  if (selectedImageFile && selectedImageFile.size > MAX_IMAGE_BYTES) {
+    showFormAlert("사진은 5MB 이하로 올려 주세요");
+    return;
+  }
+
   hideFormAlert();
 
   // 등록 버튼 중복 클릭 방지
@@ -324,7 +385,18 @@ productForm.addEventListener("submit", async (e) => {
   submitBtn.textContent = "등록 중…";
 
   try {
-    await saveProduct({ title, course, price: Number(price) });
+    // 사진이 있으면 먼저 업로드해서 imageUrl 확보
+    let imageUrl;
+    if (selectedImageFile) {
+      imageUrl = await uploadImage(selectedImageFile);
+    }
+
+    await saveProduct({
+      title,
+      course,
+      price: Number(price),
+      imageUrl,
+    });
   } catch (err) {
     showFormAlert(`등록에 실패했습니다: ${escapeHtml(err.message)}`);
     submitBtn.disabled = false;
@@ -332,6 +404,7 @@ productForm.addEventListener("submit", async (e) => {
     return;
   }
 
+  selectedImageFile = null;
   submitBtn.disabled = false;
   submitBtn.textContent = "등록하기";
 
