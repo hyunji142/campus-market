@@ -281,8 +281,8 @@ async function showDetail(id) {
     ? `<div class="detail-row"><dt>과목명</dt><dd>${escapeHtml(product.course)}</dd></div>` : "";
   const hasDesc = product.description && String(product.description).trim();
   const descHtml = hasDesc
-    ? escapeHtml(product.description).replace(/\n/g, "<br>")
-    : "<span style='color:#888'>작성된 설명이 없어요</span>";
+    ? escapeHtml(product.description)
+    : "<span class='detail-desc-empty'>작성된 설명이 없어요</span>";
 
   detailContent.innerHTML = `
     <div class="detail-image">

@@ -525,3 +525,24 @@ body {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* 상품 상세 — 상품 설명 */
+.detail-description {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border, #e5e5e5);
+}
+.detail-desc-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.detail-desc-body {
+  margin: 0;
+  white-space: pre-line;   /* 줄바꿈 그대로 표시 */
+  line-height: 1.6;
+  word-break: break-word;
+}
+.detail-desc-empty {
+  color: #888;             /* 설명 없을 때 회색 */
+}
