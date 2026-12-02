@@ -28,10 +28,12 @@ async function loadProducts() {
 }
 
 /** POST /books → { title, course, price, imageUrl? } 전송 */
-async function saveProduct({ title, course, price, imageUrl }) {
+async function saveProduct({ title, course, price, imageUrl, description }) {
   const payload = { title, course, price };
   // 사진을 올린 경우에만 imageUrl 포함
   if (imageUrl) payload.imageUrl = imageUrl;
+  // 설명을 입력한 경우에만 description 포함
+  if (description) payload.description = description;
   const res = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -277,9 +279,10 @@ async function showDetail(id) {
   const fav = isFavorite(product.id);
   const courseRow = product.course
     ? `<div class="detail-row"><dt>과목명</dt><dd>${escapeHtml(product.course)}</dd></div>` : "";
-  const descHtml = product.description
-    ? escapeHtml(product.description)
-    : "<em style='color:var(--color-text-sub)'>설명이 없습니다.</em>";
+  const hasDesc = product.description && String(product.description).trim();
+  const descHtml = hasDesc
+    ? escapeHtml(product.description).replace(/\n/g, "<br>")
+    : "<span style='color:#888'>작성된 설명이 없어요</span>";
 
   detailContent.innerHTML = `
     <div class="detail-image">
@@ -291,8 +294,11 @@ async function showDetail(id) {
     <div class="detail-price">${formatPrice(product.price)}</div>
     <dl class="detail-meta">
       ${courseRow}
-      <div class="detail-row"><dt>설명</dt><dd>${descHtml}</dd></div>
-    </dl>`;
+    </dl>
+    <div class="detail-description">
+      <h4 class="detail-desc-title">상품 설명</h4>
+      <p class="detail-desc-body">${descHtml}</p>
+    </div>`;
 
   document.getElementById("detailFavBtn").addEventListener("click", () => {
     const now = toggleFavorite(product.id);
@@ -366,6 +372,7 @@ productForm.addEventListener("submit", async (e) => {
   const title  = document.getElementById("titleInput").value.trim();
   const price  = priceInput.value.trim();
   const course = subjectInput.value.trim();
+  const description = document.getElementById("descriptionInput").value.trim();
 
   if (!title && !price) { showFormAlert("제목과 가격을 입력해 주세요."); return; }
   if (!title)            { showFormAlert("제목을 입력해 주세요."); return; }
@@ -396,6 +403,7 @@ productForm.addEventListener("submit", async (e) => {
       course,
       price: Number(price),
       imageUrl,
+      description,
     });
   } catch (err) {
     showFormAlert(`등록에 실패했습니다: ${escapeHtml(err.message)}`);
