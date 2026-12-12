@@ -4,11 +4,12 @@
  * 캠퍼스 마켓
  *
  * API
- *   GET  /books  → 상품 목록 (배열, 필드: id · title · course · price · createdAt)
- *   POST /books  → { title, course, price } 등록 → 등록된 상품 반환
+ *   GET  /books  → 상품 목록
+ *   POST /books  → 상품 등록 (title, course, price, imageUrl?, description?,
+ *                              sellerName?, freeTimes?)
  * ========================================================================= */
 
-const API_URL = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/books";
+const API_URL        = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/books";
 const UPLOAD_URL_API = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/upload-url";
 
 /** 업로드 가능한 사진 최대 크기 (5MB) */
@@ -18,22 +19,20 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
  * 데이터 계층
  * =========================================================== */
 
-/** GET /books → 상품 배열 반환 */
 async function loadProducts() {
   const res = await fetch(API_URL);
   if (!res.ok) throw new Error(`목록 로딩 실패 (${res.status})`);
   const data = await res.json();
-  // 서버가 { items: [...] } 형태로 감싸서 줄 경우를 대비
   return Array.isArray(data) ? data : (data.items ?? data.books ?? []);
 }
 
-/** POST /books → { title, course, price, imageUrl? } 전송 */
-async function saveProduct({ title, course, price, imageUrl, description }) {
+async function saveProduct({ title, course, price, imageUrl, description, sellerName, freeTimes }) {
   const payload = { title, course, price };
-  // 사진을 올린 경우에만 imageUrl 포함
-  if (imageUrl) payload.imageUrl = imageUrl;
-  // 설명을 입력한 경우에만 description 포함
+  if (imageUrl)    payload.imageUrl    = imageUrl;
   if (description) payload.description = description;
+  if (sellerName)  payload.sellerName  = sellerName;
+  if (freeTimes && freeTimes.length) payload.freeTimes = freeTimes;
+
   const res = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -56,9 +55,7 @@ function loadFavorites() {
   try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]"); }
   catch { return []; }
 }
-function saveFavorites(ids) {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
-}
+function saveFavorites(ids) { localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids)); }
 function toggleFavorite(id) {
   const ids = loadFavorites();
   const idx = ids.indexOf(id);
@@ -68,12 +65,27 @@ function toggleFavorite(id) {
 function isFavorite(id) { return loadFavorites().includes(id); }
 
 /* ===========================================================
+ * 프로필 — localStorage
+ * =========================================================== */
+const NICKNAME_KEY   = "campus-market-nickname";
+const FREE_TIMES_KEY = "campus-market-free-times";
+
+function loadNickname()    { return localStorage.getItem(NICKNAME_KEY) ?? ""; }
+function saveNickname(n)   { localStorage.setItem(NICKNAME_KEY, n); }
+function loadMyFreeTimes() {
+  try { return JSON.parse(localStorage.getItem(FREE_TIMES_KEY) ?? "[]"); }
+  catch { return []; }
+}
+function saveMyFreeTimes(arr) { localStorage.setItem(FREE_TIMES_KEY, JSON.stringify(arr)); }
+
+/* ===========================================================
  * 화면 전환
  * =========================================================== */
 const views = {
-  list:   document.getElementById("listView"),
-  form:   document.getElementById("formView"),
-  detail: document.getElementById("detailView"),
+  list:    document.getElementById("listView"),
+  form:    document.getElementById("formView"),
+  detail:  document.getElementById("detailView"),
+  profile: document.getElementById("profileView"),
 };
 
 function showView(name) {
@@ -92,13 +104,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-/**
- * 사진을 S3에 presigned URL로 업로드하고, 접근 가능한 imageUrl을 반환.
- *   1) POST /upload-url  { contentType } → { uploadUrl, imageUrl }
- *   2) PUT uploadUrl     (body: file, Content-Type: file.type)
- */
 async function uploadImage(file) {
-  // 1) presigned URL 발급
   const res = await fetch(UPLOAD_URL_API, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -108,18 +114,15 @@ async function uploadImage(file) {
   const { uploadUrl, imageUrl } = await res.json();
   if (!uploadUrl || !imageUrl) throw new Error("업로드 주소를 받지 못했습니다.");
 
-  // 2) S3로 사진 PUT 업로드
   const put = await fetch(uploadUrl, {
     method: "PUT",
     body: file,
     headers: { "Content-Type": file.type },
   });
   if (!put.ok) throw new Error(`사진 업로드 실패 (${put.status})`);
-
   return imageUrl;
 }
 
-/** 사진 없으면 폴백 박스 */
 function buildImageHtml(product, cls) {
   const fallback = `<div class="img-fallback ${cls}"><span>📦</span></div>`;
   if (!product.imageUrl) return fallback;
@@ -128,16 +131,43 @@ function buildImageHtml(product, cls) {
 }
 
 /* ===========================================================
+ * 공강 유틸
+ * =========================================================== */
+const DAYS    = ["월", "화", "수", "목", "금"];
+const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/**
+ * freeTimes 배열(["월-3","화-5",...])을 요일별로 묶어 사람이 읽기 좋은 문자열로 변환.
+ * 예: "월 2·3교시, 화 5교시"
+ */
+function formatFreeTimes(freeTimes) {
+  if (!freeTimes || !freeTimes.length) return "";
+  const map = new Map();
+  freeTimes.forEach((s) => {
+    const [day, p] = s.split("-");
+    if (!map.has(day)) map.set(day, []);
+    map.get(day).push(Number(p));
+  });
+  // 요일 순서 보장
+  return DAYS
+    .filter((d) => map.has(d))
+    .map((d) => {
+      const ps = map.get(d).sort((a, b) => a - b);
+      return `${d} ${ps.join("·")}교시`;
+    })
+    .join(", ");
+}
+
+/* ===========================================================
  * 화면 1 — 목록
  * =========================================================== */
-const productGrid  = document.getElementById("productGrid");
-const emptyListMsg = document.getElementById("emptyListMsg");
+const productGrid   = document.getElementById("productGrid");
+const emptyListMsg  = document.getElementById("emptyListMsg");
 const subjectGroups = document.getElementById("subjectGroups");
-const searchInput  = document.getElementById("searchInput");
+const searchInput   = document.getElementById("searchInput");
 
 let currentTab    = "전체";
 let searchKeyword = "";
-/** 마지막으로 불러온 목록 캐시 (상세 화면 재사용) */
 let cachedProducts = [];
 
 function matchesSearch(p) {
@@ -148,17 +178,15 @@ function matchesSearch(p) {
 
 function filterProducts(all) {
   let list = all;
-  if (currentTab === "교재")      list = list.filter((p) => p.course);
-  else if (currentTab === "자취용품") list = list.filter((p) => !p.course);
-  else if (currentTab === "찜목록")  list = list.filter((p) => isFavorite(p.id));
-  else if (currentTab === "과목별") list = list.filter((p) => p.course);
+  if      (currentTab === "교재")      list = list.filter((p) => p.course);
+  else if (currentTab === "자취용품")  list = list.filter((p) => !p.course);
+  else if (currentTab === "찜목록")    list = list.filter((p) => isFavorite(p.id));
+  else if (currentTab === "과목별")    list = list.filter((p) => p.course);
   return list.filter(matchesSearch);
 }
 
-/** 카테고리 이모지 매핑 */
 const CATEGORY_EMOJI = { "교재": "📚", "자취용품": "🏠" };
 
-/** 배지 HTML 생성 (값이 없으면 빈 문자열) */
 function buildBadgesHtml(product) {
   const badges = [];
   if (product.category) {
@@ -168,8 +196,7 @@ function buildBadgesHtml(product) {
   if (product.condition) {
     badges.push(`<span class="badge badge-condition">${escapeHtml(product.condition)}</span>`);
   }
-  if (!badges.length) return "";
-  return `<div class="card-badges">${badges.join("")}</div>`;
+  return badges.length ? `<div class="card-badges">${badges.join("")}</div>` : "";
 }
 
 function createCard(product) {
@@ -178,7 +205,7 @@ function createCard(product) {
   card.setAttribute("role", "button");
   card.tabIndex = 0;
 
-  const fav = isFavorite(product.id);
+  const fav        = isFavorite(product.id);
   const courseLine = product.course
     ? `<div class="card-subject">${escapeHtml(product.course)}</div>` : "";
   const badgesHtml = buildBadgesHtml(product);
@@ -216,17 +243,17 @@ function createCard(product) {
 }
 
 async function renderList() {
-  productGrid.innerHTML = "";
+  productGrid.innerHTML  = "";
   subjectGroups.innerHTML = "";
-  emptyListMsg.hidden = true;
+  emptyListMsg.hidden    = true;
 
   let all;
   try {
     all = await loadProducts();
     cachedProducts = all;
   } catch (err) {
-    productGrid.hidden = false;
-    subjectGroups.hidden = true;
+    productGrid.hidden    = false;
+    subjectGroups.hidden  = true;
     productGrid.innerHTML =
       `<p class="empty-msg" style="color:var(--color-danger,#c0392b)">목록을 불러오지 못했습니다.<br>${escapeHtml(err.message)}</p>`;
     updateCountBadge(0);
@@ -237,19 +264,19 @@ async function renderList() {
   updateCountBadge(list.length);
 
   if (currentTab === "과목별") {
-    productGrid.hidden = true;
+    productGrid.hidden   = true;
     subjectGroups.hidden = false;
     renderSubjectGroups(list);
     return;
   }
 
-  productGrid.hidden = false;
+  productGrid.hidden   = false;
   subjectGroups.hidden = true;
 
   if (!list.length) {
-    emptyListMsg.hidden = false;
+    emptyListMsg.hidden    = false;
     emptyListMsg.textContent =
-      searchKeyword ? "검색 결과가 없어요" :
+      searchKeyword       ? "검색 결과가 없어요" :
       currentTab === "찜목록" ? "찜한 상품이 없어요" : "등록된 상품이 없습니다.";
     return;
   }
@@ -257,22 +284,20 @@ async function renderList() {
   list.forEach((p) => productGrid.appendChild(createCard(p)));
 }
 
-/** 목록 제목 옆 개수 뱃지 업데이트 */
 function updateCountBadge(count) {
   const title = document.querySelector("#listView .view-title");
   if (!title) return;
-  // 기존 뱃지 제거
   const existing = title.querySelector(".count-badge");
   if (existing) existing.remove();
   const badge = document.createElement("span");
-  badge.className = "count-badge";
+  badge.className   = "count-badge";
   badge.textContent = `(${count}개)`;
   title.appendChild(badge);
 }
 
 function renderSubjectGroups(books) {
   if (!books.length) {
-    emptyListMsg.hidden = false;
+    emptyListMsg.hidden    = false;
     emptyListMsg.textContent = searchKeyword ? "검색 결과가 없어요" : "등록된 교재가 없어요";
     return;
   }
@@ -283,10 +308,10 @@ function renderSubjectGroups(books) {
     groups.get(key).push(b);
   });
   groups.forEach((items, label) => {
-    const sec = document.createElement("div");
+    const sec  = document.createElement("div");
     sec.className = "subject-group";
-    const h = document.createElement("h3");
-    h.className = "subject-heading";
+    const h   = document.createElement("h3");
+    h.className   = "subject-heading";
     h.textContent = `${label} (${items.length}권)`;
     const grid = document.createElement("div");
     grid.className = "product-grid";
@@ -302,6 +327,34 @@ function renderSubjectGroups(books) {
  * =========================================================== */
 const detailContent = document.getElementById("detailContent");
 
+/** 공강 매칭 HTML 블록 생성 */
+function buildFreeTimeMatchHtml(product) {
+  // freeTimes 없는 예전 상품
+  if (!product.freeTimes || !product.freeTimes.length) {
+    return `<div class="free-time-block">
+      <h4 class="free-time-title">🕐 공강 매칭</h4>
+      <p class="free-time-none">판매자가 공강 시간을 등록하지 않았어요.</p>
+    </div>`;
+  }
+
+  const sellerTimes = product.freeTimes;          // ["월-3","화-5",...]
+  const myTimes     = loadMyFreeTimes();
+  const overlap     = sellerTimes.filter((t) => myTimes.includes(t));
+
+  const sellerStr   = formatFreeTimes(sellerTimes);
+  const overlapStr  = formatFreeTimes(overlap);
+
+  const matchHtml = overlap.length
+    ? `<div class="free-time-match">🤝 같이 비는 시간: <strong>${escapeHtml(overlapStr)}</strong></div>`
+    : `<div class="free-time-no-match">겹치는 공강이 없어요. 연락해서 시간을 정해 보세요.</div>`;
+
+  return `<div class="free-time-block">
+    <h4 class="free-time-title">🕐 공강 매칭</h4>
+    <p class="free-time-seller">판매자 공강: <span>${escapeHtml(sellerStr)}</span></p>
+    ${matchHtml}
+  </div>`;
+}
+
 async function showDetail(id) {
   let product = cachedProducts.find((p) => p.id === id);
   if (!product) {
@@ -310,11 +363,13 @@ async function showDetail(id) {
   }
   if (!product) return;
 
-  const fav = isFavorite(product.id);
-  const courseRow = product.course
+  const fav        = isFavorite(product.id);
+  const courseRow  = product.course
     ? `<div class="detail-row"><dt>과목명</dt><dd>${escapeHtml(product.course)}</dd></div>` : "";
-  const hasDesc = product.description && String(product.description).trim();
-  const descHtml = hasDesc
+  const sellerRow  = product.sellerName
+    ? `<div class="detail-row"><dt>판매자</dt><dd>${escapeHtml(product.sellerName)}</dd></div>` : "";
+  const hasDesc    = product.description && String(product.description).trim();
+  const descHtml   = hasDesc
     ? escapeHtml(product.description)
     : "<span class='detail-desc-empty'>작성된 설명이 없어요</span>";
 
@@ -327,12 +382,14 @@ async function showDetail(id) {
     <h3 class="detail-title">${escapeHtml(product.title)}</h3>
     <div class="detail-price">${formatPrice(product.price)}</div>
     <dl class="detail-meta">
+      ${sellerRow}
       ${courseRow}
     </dl>
     <div class="detail-description">
       <h4 class="detail-desc-title">상품 설명</h4>
       <p class="detail-desc-body">${descHtml}</p>
-    </div>`;
+    </div>
+    ${buildFreeTimeMatchHtml(product)}`;
 
   document.getElementById("detailFavBtn").addEventListener("click", () => {
     const now = toggleFavorite(product.id);
@@ -348,15 +405,14 @@ async function showDetail(id) {
 /* ===========================================================
  * 화면 2 — 상품 등록
  * =========================================================== */
-const productForm    = document.getElementById("productForm");
-const formAlert      = document.getElementById("formAlert");
-const priceInput     = document.getElementById("priceInput");
-const imageInput     = document.getElementById("imageInput");
-const imagePreview   = document.getElementById("imagePreview");
+const productForm     = document.getElementById("productForm");
+const formAlert       = document.getElementById("formAlert");
+const priceInput      = document.getElementById("priceInput");
+const imageInput      = document.getElementById("imageInput");
+const imagePreview    = document.getElementById("imagePreview");
 const imagePreviewImg = document.getElementById("imagePreviewImg");
-const subjectInput   = document.getElementById("subjectInput");
+const subjectInput    = document.getElementById("subjectInput");
 
-/** 등록 시 업로드할 원본 사진 File (사진 미선택 시 null) */
 let selectedImageFile = null;
 
 priceInput.addEventListener("input", () => {
@@ -371,18 +427,16 @@ imageInput.addEventListener("change", () => {
     imagePreviewImg.removeAttribute("src");
     return;
   }
-  // 5MB 초과 시 선택 취소
   if (file.size > MAX_IMAGE_BYTES) {
     showFormAlert("사진은 5MB 이하로 올려 주세요");
     selectedImageFile = null;
-    imageInput.value = "";
+    imageInput.value  = "";
     imagePreview.hidden = true;
     imagePreviewImg.removeAttribute("src");
     return;
   }
   hideFormAlert();
   selectedImageFile = file;
-  // 미리보기 표시
   const reader = new FileReader();
   reader.onload = () => { imagePreviewImg.src = String(reader.result); imagePreview.hidden = false; };
   reader.readAsDataURL(file);
@@ -392,6 +446,12 @@ function showFormAlert(msg) { formAlert.textContent = msg; formAlert.hidden = fa
 function hideFormAlert()     { formAlert.hidden = true; formAlert.textContent = ""; }
 
 function openForm() {
+  // 닉네임 없으면 프로필로 안내
+  if (!loadNickname()) {
+    alert("상품을 등록하려면 먼저 닉네임을 설정해 주세요.\n프로필 화면으로 이동합니다.");
+    openProfile();
+    return;
+  }
   productForm.reset();
   hideFormAlert();
   selectedImageFile = null;
@@ -403,16 +463,17 @@ function openForm() {
 productForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const title  = document.getElementById("titleInput").value.trim();
-  const price  = priceInput.value.trim();
-  const course = subjectInput.value.trim();
+  const title       = document.getElementById("titleInput").value.trim();
+  const price       = priceInput.value.trim();
+  const course      = subjectInput.value.trim();
   const description = document.getElementById("descriptionInput").value.trim();
+  const sellerName  = loadNickname();
+  const freeTimes   = loadMyFreeTimes();
 
   if (!title && !price) { showFormAlert("제목과 가격을 입력해 주세요."); return; }
   if (!title)            { showFormAlert("제목을 입력해 주세요."); return; }
   if (!price)            { showFormAlert("가격을 입력해 주세요."); return; }
 
-  // 사진 5MB 초과 시 등록 차단
   if (selectedImageFile && selectedImageFile.size > MAX_IMAGE_BYTES) {
     showFormAlert("사진은 5MB 이하로 올려 주세요");
     return;
@@ -420,34 +481,24 @@ productForm.addEventListener("submit", async (e) => {
 
   hideFormAlert();
 
-  // 등록 버튼 중복 클릭 방지
   const submitBtn = productForm.querySelector('[type="submit"]');
-  submitBtn.disabled = true;
+  submitBtn.disabled    = true;
   submitBtn.textContent = "등록 중…";
 
   try {
-    // 사진이 있으면 먼저 업로드해서 imageUrl 확보
     let imageUrl;
-    if (selectedImageFile) {
-      imageUrl = await uploadImage(selectedImageFile);
-    }
+    if (selectedImageFile) imageUrl = await uploadImage(selectedImageFile);
 
-    await saveProduct({
-      title,
-      course,
-      price: Number(price),
-      imageUrl,
-      description,
-    });
+    await saveProduct({ title, course, price: Number(price), imageUrl, description, sellerName, freeTimes });
   } catch (err) {
     showFormAlert(`등록에 실패했습니다: ${escapeHtml(err.message)}`);
-    submitBtn.disabled = false;
+    submitBtn.disabled    = false;
     submitBtn.textContent = "등록하기";
     return;
   }
 
-  selectedImageFile = null;
-  submitBtn.disabled = false;
+  selectedImageFile     = null;
+  submitBtn.disabled    = false;
   submitBtn.textContent = "등록하기";
 
   await renderList();
@@ -455,9 +506,99 @@ productForm.addEventListener("submit", async (e) => {
 });
 
 /* ===========================================================
+ * 화면 4 — 프로필
+ * =========================================================== */
+const nicknameInput   = document.getElementById("nicknameInput");
+const saveNicknameBtn = document.getElementById("saveNicknameBtn");
+const nicknameSavedMsg = document.getElementById("nicknameSavedMsg");
+const freeTimeTable   = document.getElementById("freeTimeTable").querySelector("tbody");
+const myProductGrid   = document.getElementById("myProductGrid");
+const myProductEmpty  = document.getElementById("myProductEmpty");
+
+/** 시간표 tbody 렌더링 */
+function renderTimetable() {
+  const selected = loadMyFreeTimes();
+  freeTimeTable.innerHTML = "";
+  DAYS.forEach((day) => {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.textContent = day;
+    tr.appendChild(th);
+    PERIODS.forEach((p) => {
+      const key = `${day}-${p}`;
+      const td  = document.createElement("td");
+      td.setAttribute("data-key", key);
+      td.setAttribute("role", "checkbox");
+      td.setAttribute("aria-checked", String(selected.includes(key)));
+      td.setAttribute("tabindex", "0");
+      td.title = `${day} ${p}교시`;
+      if (selected.includes(key)) td.classList.add("selected");
+      td.addEventListener("click", () => toggleCell(td, key));
+      td.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCell(td, key); }
+      });
+      tr.appendChild(td);
+    });
+    freeTimeTable.appendChild(tr);
+  });
+}
+
+function toggleCell(td, key) {
+  const times = loadMyFreeTimes();
+  const idx   = times.indexOf(key);
+  if (idx === -1) {
+    times.push(key);
+    td.classList.add("selected");
+    td.setAttribute("aria-checked", "true");
+  } else {
+    times.splice(idx, 1);
+    td.classList.remove("selected");
+    td.setAttribute("aria-checked", "false");
+  }
+  saveMyFreeTimes(times);
+}
+
+/** 내가 올린 상품 렌더링 */
+async function renderMyProducts() {
+  myProductGrid.innerHTML = "";
+  myProductEmpty.hidden   = true;
+
+  const nickname = loadNickname();
+  if (!nickname) { myProductEmpty.hidden = false; return; }
+
+  let all;
+  try {
+    all = await loadProducts();
+    cachedProducts = all;
+  } catch { myProductEmpty.hidden = false; return; }
+
+  const mine = all.filter((p) => p.sellerName === nickname);
+  if (!mine.length) { myProductEmpty.hidden = false; return; }
+  mine.forEach((p) => myProductGrid.appendChild(createCard(p)));
+}
+
+function openProfile() {
+  nicknameInput.value = loadNickname();
+  nicknameSavedMsg.hidden = true;
+  renderTimetable();
+  renderMyProducts();
+  showView("profile");
+}
+
+saveNicknameBtn.addEventListener("click", () => {
+  const val = nicknameInput.value.trim();
+  if (!val) { nicknameInput.focus(); return; }
+  saveNickname(val);
+  nicknameSavedMsg.hidden = false;
+  setTimeout(() => { nicknameSavedMsg.hidden = true; }, 2000);
+});
+
+/* ===========================================================
  * 이벤트 바인딩
  * =========================================================== */
 document.getElementById("goToFormBtn").addEventListener("click", openForm);
+document.getElementById("profileBtn").addEventListener("click", openProfile);
+
 document.getElementById("homeBtn").addEventListener("click", () => {
   showView("list");
   renderList();
@@ -486,18 +627,23 @@ document.querySelectorAll('[data-action="back-to-list"]').forEach((btn) => {
  * =========================================================== */
 
 // 온보딩 배너
-const ONBOARDING_KEY = "campus-market-onboarding-dismissed";
+const ONBOARDING_KEY   = "campus-market-onboarding-dismissed";
 const onboardingBanner = document.getElementById("onboardingBanner");
 const onboardingCloseBtn = document.getElementById("onboardingCloseBtn");
 
 if (localStorage.getItem(ONBOARDING_KEY)) {
   onboardingBanner.hidden = true;
 }
-
 onboardingCloseBtn.addEventListener("click", () => {
   onboardingBanner.hidden = true;
   localStorage.setItem(ONBOARDING_KEY, "1");
 });
+
+// 첫 방문 닉네임 안내 (배너가 없는 경우에만)
+if (!loadNickname() && !localStorage.getItem(ONBOARDING_KEY)) {
+  // 온보딩 배너에서 이미 안내하므로 별도 prompt 없이 패스
+  // 닉네임은 프로필 버튼을 눌러 설정 유도
+}
 
 renderList();
 showView("list");

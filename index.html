@@ -16,6 +16,7 @@
       <input type="search" id="searchInput" class="search-input"
              placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
     </div>
+    <button type="button" class="btn-profile" id="profileBtn" aria-label="내 프로필">👤</button>
   </header>
 
   <main class="app-main">
@@ -127,6 +128,55 @@
         <!-- 상세 정보가 여기에 렌더링됩니다 -->
       </div>
     </section>
+    <!-- 화면 4: 내 프로필 -->
+    <section id="profileView" class="view" hidden>
+      <div class="view-bar">
+        <h2 class="view-title">내 프로필</h2>
+        <button type="button" class="btn btn-ghost" data-action="back-to-list">← 목록으로</button>
+      </div>
+
+      <p class="demo-notice">데모 사용자 모드 · 로그인 기능은 준비 중</p>
+
+      <!-- 닉네임 -->
+      <div class="profile-card">
+        <label class="field">
+          <span class="field-label">닉네임</span>
+          <div class="nickname-row">
+            <input type="text" id="nicknameInput" class="nickname-input" maxlength="20" placeholder="닉네임을 입력하세요" />
+            <button type="button" class="btn btn-primary btn-sm" id="saveNicknameBtn">저장</button>
+          </div>
+        </label>
+        <p id="nicknameSavedMsg" class="nickname-saved-msg" hidden>✅ 저장됐어요!</p>
+      </div>
+
+      <!-- 공강 시간표 -->
+      <div class="profile-card">
+        <h3 class="profile-section-title">내 공강 시간 <span class="profile-section-hint">(거래 가능한 시간을 선택하세요)</span></h3>
+        <div class="timetable-wrap">
+          <table class="timetable" id="freeTimeTable">
+            <thead>
+              <tr>
+                <th></th>
+                <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+                <th>6</th><th>7</th><th>8</th><th>9</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- JS로 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+        <p class="timetable-hint">선택한 칸 = 공강(거래 가능) 시간</p>
+      </div>
+
+      <!-- 내가 올린 상품 -->
+      <div class="profile-card">
+        <h3 class="profile-section-title">내가 올린 상품</h3>
+        <div id="myProductGrid" class="product-grid"></div>
+        <p id="myProductEmpty" class="empty-msg" hidden>아직 등록한 상품이 없어요.</p>
+      </div>
+    </section>
+
   </main>
 
   <script src="app.js"></script>

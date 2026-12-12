@@ -639,3 +639,221 @@ body {
     font-size: 0.82rem;
   }
 }
+
+/* ===== 헤더 프로필 버튼 ===== */
+.btn-profile {
+  flex: 0 0 auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  margin-left: 8px;
+}
+.btn-profile:hover {
+  background: var(--color-tag);
+  border-color: var(--color-primary);
+}
+
+/* ===== 데모 안내문 ===== */
+.demo-notice {
+  font-size: 0.78rem;
+  color: var(--color-text-sub);
+  background: #f8f9fb;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+/* ===== 프로필 카드 ===== */
+.profile-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.profile-section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.profile-section-hint {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--color-text-sub);
+}
+
+/* ===== 닉네임 ===== */
+.nickname-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.nickname-input {
+  flex: 1;
+  font: inherit;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.nickname-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.15);
+}
+
+.btn-sm {
+  padding: 10px 14px;
+  min-height: 40px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.nickname-saved-msg {
+  font-size: 0.82rem;
+  color: #2d7d4e;
+  margin-top: 6px;
+}
+
+/* ===== 시간표 ===== */
+.timetable-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.timetable {
+  border-collapse: collapse;
+  min-width: 320px;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.timetable th,
+.timetable td {
+  border: 1px solid var(--color-border);
+  text-align: center;
+  font-size: 0.8rem;
+  user-select: none;
+}
+
+.timetable thead th {
+  background: #f5f6f8;
+  font-weight: 600;
+  color: var(--color-text-sub);
+  padding: 6px 4px;
+  min-width: 32px;
+}
+
+.timetable tbody th {
+  background: #f5f6f8;
+  font-weight: 700;
+  color: var(--color-text);
+  padding: 6px 8px;
+  width: 36px;
+  white-space: nowrap;
+}
+
+.timetable td {
+  cursor: pointer;
+  height: 36px;
+  transition: background 0.1s ease;
+}
+
+.timetable td:hover {
+  background: var(--color-tag);
+}
+
+.timetable td.selected {
+  background: var(--color-primary);
+  color: #fff;
+}
+.timetable td.selected::after {
+  content: "✓";
+  font-size: 0.75rem;
+}
+
+.timetable-hint {
+  font-size: 0.75rem;
+  color: var(--color-text-sub);
+  margin-top: 8px;
+}
+
+/* ===== 공강 매칭 블록 ===== */
+.free-time-block {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fafbfc;
+}
+
+.free-time-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.free-time-seller {
+  font-size: 0.88rem;
+  color: var(--color-text-sub);
+  margin-bottom: 10px;
+}
+
+.free-time-seller span {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.free-time-match {
+  font-size: 0.9rem;
+  background: #eef4ff;
+  border: 1px solid #c5d9ff;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #1e3a6e;
+  line-height: 1.5;
+}
+
+.free-time-match strong {
+  color: var(--color-primary);
+}
+
+.free-time-no-match {
+  font-size: 0.88rem;
+  color: var(--color-text-sub);
+  padding: 8px 0;
+}
+
+.free-time-none {
+  font-size: 0.88rem;
+  color: var(--color-text-sub);
+}
+
+/* ===== 모바일 헤더 프로필 버튼 위치 ===== */
+@media (max-width: 520px) {
+  .btn-profile {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+  .app-header {
+    position: relative;
+    padding-right: 60px;
+  }
+}
