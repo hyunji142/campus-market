@@ -38,7 +38,6 @@
         <h2 class="hero-title">국민대 교재와 자취용품,<br><em>공강 시간에 교내에서 거래해요</em></h2>
         <p class="hero-desc">다 쓴 전공 교재는 후배에게, 필요한 물건은 합리적인 가격에.</p>
         <div class="hero-search-wrap">
-          <!-- 히어로 검색창은 #searchInput과 값을 공유 (app.js 미변경) -->
           <input type="search" id="heroSearchInput" class="search-input"
                  placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
         </div>
@@ -52,6 +51,9 @@
         <button type="button" class="onboarding-close" id="onboardingCloseBtn" aria-label="안내 닫기">✕</button>
       </div>
 
+      <!-- 내 수업 교재 추천 배너 -->
+      <div id="myCourseBanner" class="my-course-banner" hidden></div>
+
       <div class="view-bar">
         <h2 class="view-title">상품 목록</h2>
         <button type="button" class="btn btn-primary" id="goToFormBtn2">+ 상품 등록</button>
@@ -62,6 +64,7 @@
         <button type="button" class="tab" data-tab="자취용품">자취용품</button>
         <button type="button" class="tab" data-tab="찜목록">찜 목록</button>
         <button type="button" class="tab" data-tab="과목별">과목별 교재</button>
+        <button type="button" class="tab" data-tab="지금거래가능">🟢 지금 거래 가능</button>
       </div>
       <div id="productGrid" class="product-grid">
         <!-- 상품 카드가 여기에 렌더링됩니다 -->
@@ -166,6 +169,7 @@
         <!-- 상세 정보가 여기에 렌더링됩니다 -->
       </div>
     </section>
+
     <!-- 화면 4: 내 프로필 -->
     <section id="profileView" class="view" hidden>
       <div class="view-bar">
@@ -198,6 +202,18 @@
         <p class="timetable-hint">거래 가능한 시간을 눌러서 선택하세요.</p>
       </div>
 
+      <!-- 내 수강 과목 -->
+      <div class="profile-card">
+        <h3 class="profile-section-title">📚 내 수강 과목</h3>
+        <p class="profile-section-hint" style="margin-bottom:12px;font-size:.84rem;color:var(--color-text-hint)">수강 중인 과목을 추가하면 맞는 교재를 목록 상단에서 보여 드려요.</p>
+        <div class="course-input-row">
+          <input type="text" id="courseTagInput" class="course-tag-input"
+                 placeholder="과목명 입력 후 Enter" maxlength="40" />
+          <button type="button" class="btn btn-primary btn-sm" id="addCourseBtn">추가</button>
+        </div>
+        <div id="courseTagList" class="course-tag-list"></div>
+      </div>
+
       <!-- 내가 올린 상품 -->
       <div class="profile-card">
         <h3 class="profile-section-title">내가 올린 상품</h3>
@@ -207,6 +223,9 @@
     </section>
 
   </main>
+
+  <!-- 토스트 알림 -->
+  <div id="toastMsg" class="toast-msg" hidden></div>
 
   <script src="app.js"></script>
 </body>

@@ -69,7 +69,6 @@ function saveNickname(n) { localStorage.setItem(NICKNAME_KEY, n); }
 
 /**
  * 유효한 슬롯 형식: "월-09:00" 또는 "월-09:30"
- * 분은 00 또는 30만 허용. 구형 "월-3" 형식 차단.
  */
 function isValidTimeSlot(s) {
   return typeof s === "string" && /^[월화수목금]-\d{2}:(00|30)$/.test(s);
@@ -81,6 +80,29 @@ function loadMyFreeTimes() {
   } catch { return []; }
 }
 function saveMyFreeTimes(arr) { localStorage.setItem(FREE_TIMES_KEY, JSON.stringify(arr)); }
+
+/* ===========================================================
+ * 수강 과목 — localStorage
+ * =========================================================== */
+const MY_COURSES_KEY = "campus-market-mycourses";
+
+function loadMyCourses() {
+  try { return JSON.parse(localStorage.getItem(MY_COURSES_KEY) ?? "[]"); }
+  catch { return []; }
+}
+function saveMyCourses(list) { localStorage.setItem(MY_COURSES_KEY, JSON.stringify(list)); }
+function addMyCourse(name) {
+  const trimmed = (name ?? "").trim();
+  if (!trimmed) return false;
+  const list = loadMyCourses();
+  if (list.includes(trimmed)) return false;
+  list.push(trimmed);
+  saveMyCourses(list);
+  return true;
+}
+function removeMyCourse(name) {
+  saveMyCourses(loadMyCourses().filter((c) => c !== name));
+}
 
 /* ===========================================================
  * 화면 전환
@@ -134,21 +156,14 @@ function buildImageHtml(product, cls) {
  * =========================================================== */
 const DAYS = ["월", "화", "수", "목", "금"];
 
-/** 시간 문자열을 분 단위 정수로 변환. "13:30" → 810 */
 function timeToMin(t) {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 }
-/** 분 단위 정수를 "HH:MM" 문자열로 변환. 810 → "13:30" */
 function minToTime(m) {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 === 0 ? "00" : "30"}`;
 }
 
-/**
- * freeTimes 배열(["화-13:00","화-13:30","화-14:00",...])을
- * 요일별 연속 구간으로 묶어 "화 13:00~14:30" 형태 문자열로 반환.
- * 구형 형식은 무시.
- */
 function formatFreeTimes(freeTimes) {
   if (!freeTimes || !freeTimes.length) return "";
   const valid = freeTimes.filter(isValidTimeSlot);
@@ -164,7 +179,6 @@ function formatFreeTimes(freeTimes) {
   const parts = [];
   DAYS.filter((d) => map.has(d)).forEach((day) => {
     const mins = [...new Set(map.get(day))].sort((a, b) => a - b);
-    // 연속 구간 묶기 (30분 단위 연속)
     const groups = [];
     let start = mins[0], prev = mins[0];
     for (let i = 1; i < mins.length; i++) {
@@ -180,11 +194,87 @@ function formatFreeTimes(freeTimes) {
 }
 
 /* ===========================================================
+ * 거래 가능 여부 — 현재 시각과 내 공강 · 판매자 공강 비교
+ * =========================================================== */
+const EV_HOURS = [9,10,11,12,13,14,15,16,17,18,19,20];
+
+/** 현재 요일·시각 슬롯 키. 주말이면 null. */
+function nowSlotKey() {
+  const now = new Date();
+  const dow = now.getDay();
+  if (dow === 0 || dow === 6) return null;
+  const day  = DAYS[dow - 1];
+  const hour = String(now.getHours()).padStart(2, "0");
+  const min  = now.getMinutes() < 30 ? "00" : "30";
+  return `${day}-${hour}:${min}`;
+}
+
+/** 오늘 현재 시각 이후 남은 슬롯 목록 */
+function todayRemainingSlots() {
+  const now = new Date();
+  const dow = now.getDay();
+  if (dow === 0 || dow === 6) return [];
+  const day     = DAYS[dow - 1];
+  const curMins = now.getHours() * 60 + now.getMinutes();
+  const slots   = [];
+  EV_HOURS.forEach((h) => {
+    ["00", "30"].forEach((m) => {
+      if (h * 60 + Number(m) > curMins) {
+        slots.push(`${day}-${String(h).padStart(2,"0")}:${m}`);
+      }
+    });
+  });
+  return slots;
+}
+
+/** 카드 배지용 거래 가능 정보를 반환. 없으면 null. */
+function getAvailabilityBadge(product) {
+  const myTimes     = loadMyFreeTimes();
+  const sellerTimes = (product.freeTimes ?? []).filter(isValidTimeSlot);
+  if (!myTimes.length || !sellerTimes.length) return null;
+
+  const curSlot = nowSlotKey();
+  if (curSlot && myTimes.includes(curSlot) && sellerTimes.includes(curSlot)) {
+    return { type: "now", label: "🟢 지금 거래 가능" };
+  }
+
+  const overlap = todayRemainingSlots().find(
+    (s) => myTimes.includes(s) && sellerTimes.includes(s)
+  );
+  if (overlap) {
+    return { type: "today", label: `오늘 ${overlap.split("-")[1]} 가능` };
+  }
+  return null;
+}
+
+/** 지금거래가능 탭 필터용 */
+function isAvailableNow(product) {
+  const myTimes     = loadMyFreeTimes();
+  const sellerTimes = (product.freeTimes ?? []).filter(isValidTimeSlot);
+  if (!myTimes.length || !sellerTimes.length) return false;
+  const cur = nowSlotKey();
+  return !!(cur && myTimes.includes(cur) && sellerTimes.includes(cur));
+}
+
+/* ===========================================================
+ * 토스트 알림
+ * =========================================================== */
+let _toastTimer = null;
+function showToast(msg, duration = 2000) {
+  const el = document.getElementById("toastMsg");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  el.classList.add("toast-visible");
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => {
+    el.classList.remove("toast-visible");
+    setTimeout(() => { el.hidden = true; }, 300);
+  }, duration);
+}
+
+/* ===========================================================
  * 화면 1 — 목록
- * [버그 수정]
- *   - cachedProducts가 있으면 서버 재요청 없이 필터만 수행
- *   - renderSeq로 레이스 컨디션 차단
- *   - 한글 조합(composition) 완성 후에만 검색 실행
  * =========================================================== */
 const productGrid   = document.getElementById("productGrid");
 const emptyListMsg  = document.getElementById("emptyListMsg");
@@ -194,7 +284,6 @@ const searchInput   = document.getElementById("searchInput");
 let currentTab     = "전체";
 let searchKeyword  = "";
 let cachedProducts = [];
-/** 렌더 버전 카운터 — await 사이에 새 렌더가 시작됐으면 이전 결과 버림 */
 let renderSeq = 0;
 
 function matchesSearch(p) {
@@ -205,10 +294,11 @@ function matchesSearch(p) {
 
 function filterProducts(all) {
   let list = all;
-  if      (currentTab === "교재")     list = list.filter((p) => p.course);
-  else if (currentTab === "자취용품") list = list.filter((p) => !p.course);
-  else if (currentTab === "찜목록")   list = list.filter((p) => isFavorite(p.id));
-  else if (currentTab === "과목별")   list = list.filter((p) => p.course);
+  if      (currentTab === "교재")          list = list.filter((p) => p.course);
+  else if (currentTab === "자취용품")       list = list.filter((p) => !p.course);
+  else if (currentTab === "찜목록")         list = list.filter((p) => isFavorite(p.id));
+  else if (currentTab === "과목별")         list = list.filter((p) => p.course);
+  else if (currentTab === "지금거래가능")   list = list.filter(isAvailableNow);
   return list.filter(matchesSearch);
 }
 
@@ -237,9 +327,16 @@ function createCard(product) {
   const badgesHtml = buildBadgesHtml(product);
   const placeLine  = product.place  ? `<div class="card-place">📍 ${escapeHtml(product.place)}</div>` : "";
 
+  // 거래 가능 배지
+  const avail = getAvailabilityBadge(product);
+  const availBadge = avail
+    ? `<span class="avail-badge ${avail.type === "now" ? "avail-now" : "avail-today"}">${escapeHtml(avail.label)}</span>`
+    : "";
+
   card.innerHTML = `
     <div class="card-image">
       ${buildImageHtml(product, "card-img")}
+      ${availBadge}
       <button type="button" class="fav-btn ${fav ? "is-fav" : ""}"
               aria-label="찜하기" aria-pressed="${fav}">${fav ? "♥" : "♡"}</button>
     </div>
@@ -251,13 +348,17 @@ function createCard(product) {
       <div class="card-price">${formatPrice(product.price)}</div>
     </div>`;
 
-  card.querySelector(".fav-btn").addEventListener("click", (e) => {
+  const favBtn = card.querySelector(".fav-btn");
+  favBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     const now = toggleFavorite(product.id);
-    const btn = e.currentTarget;
-    btn.classList.toggle("is-fav", now);
-    btn.textContent = now ? "♥" : "♡";
-    btn.setAttribute("aria-pressed", String(now));
+    favBtn.classList.toggle("is-fav", now);
+    favBtn.textContent = now ? "♥" : "♡";
+    favBtn.setAttribute("aria-pressed", String(now));
+    // 하트 bounce 애니메이션
+    favBtn.classList.remove("fav-bounce");
+    void favBtn.offsetWidth;
+    favBtn.classList.add("fav-bounce");
     if (currentTab === "찜목록" && !now) renderList();
   });
 
@@ -269,15 +370,9 @@ function createCard(product) {
   return card;
 }
 
-/**
- * renderList(forceReload)
- *   forceReload=true  → 서버에서 새로 받아옴 (등록 완료, 홈 버튼, 탭 첫 진입)
- *   forceReload=false → cachedProducts 필터만 (검색, 탭 전환)
- */
 async function renderList(forceReload = false) {
-  const seq = ++renderSeq;   // 이 호출의 고유 버전
+  const seq = ++renderSeq;
 
-  // 즉시 화면 비우기 (레이스 컨디션 방지)
   productGrid.innerHTML   = "";
   subjectGroups.innerHTML = "";
   emptyListMsg.hidden     = true;
@@ -285,7 +380,6 @@ async function renderList(forceReload = false) {
   if (forceReload || !cachedProducts.length) {
     try {
       const fetched = await loadProducts();
-      // await 사이에 더 새로운 renderList가 시작됐으면 이 결과를 버림
       if (seq !== renderSeq) return;
       cachedProducts = fetched;
     } catch (err) {
@@ -298,6 +392,9 @@ async function renderList(forceReload = false) {
       return;
     }
   }
+
+  // 내 수업 교재 추천 배너
+  renderMyCourseBanner(cachedProducts);
 
   const list = filterProducts(cachedProducts);
   updateCountBadge(list.length);
@@ -315,6 +412,7 @@ async function renderList(forceReload = false) {
   if (!list.length) {
     emptyListMsg.hidden      = false;
     emptyListMsg.textContent =
+      currentTab === "지금거래가능" ? "지금 거래 가능한 상품이 없어요 (공강이 겹치는 판매자 없음)" :
       searchKeyword           ? "검색 결과가 없어요" :
       currentTab === "찜목록" ? "찜한 상품이 없어요" : "등록된 상품이 없습니다.";
     return;
@@ -362,20 +460,57 @@ function renderSubjectGroups(books) {
 }
 
 /* ===========================================================
- * 에브리타임형 시간표
- *   행 = 시간 (9시~20시, 각 행에 00분/30분 두 개 셀)
- *   열 = 요일 (월~금)
- *   저장 형식: "화-13:00", "화-13:30"
+ * 내 수업 교재 추천 배너
  * =========================================================== */
-const EV_HOURS = [9,10,11,12,13,14,15,16,17,18,19,20]; // 9시~20시
+function renderMyCourseBanner(allProducts) {
+  const banner = document.getElementById("myCourseBanner");
+  if (!banner) return;
+  const myCourses = loadMyCourses();
+
+  if (!myCourses.length) {
+    banner.hidden = false;
+    banner.innerHTML = `
+      <div class="course-banner-empty">
+        <span>📚 프로필에서 수강 과목을 추가하면 내 수업 교재를 찾아 드려요</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="goToProfileFromBanner">프로필 가기 →</button>
+      </div>`;
+    document.getElementById("goToProfileFromBanner")?.addEventListener("click", openProfile);
+    return;
+  }
+
+  const matched = allProducts.filter((p) =>
+    p.course && myCourses.some((c) =>
+      p.course.toLowerCase().includes(c.toLowerCase()) ||
+      c.toLowerCase().includes(p.course.toLowerCase())
+    )
+  );
+
+  if (!matched.length) {
+    banner.hidden = true;
+    return;
+  }
+
+  banner.hidden = false;
+  banner.innerHTML = `
+    <div class="course-banner-header">
+      <span class="course-banner-title">📚 내 수업 교재가 ${matched.length}권 올라와 있어요!</span>
+    </div>
+    <div class="course-scroll-row" id="courseScrollRow"></div>`;
+
+  const row = document.getElementById("courseScrollRow");
+  matched.forEach((p) => {
+    const card = createCard(p);
+    card.classList.add("course-mini-card");
+    row.appendChild(card);
+  });
+}
+
+/* ===========================================================
+ * 에브리타임형 시간표
+ * =========================================================== */
 
 /**
  * 에브리타임 형태 시간표 렌더링
- * @param {HTMLElement} container  — .ev-timetable div
- * @param {string[]}    selected   — 현재 선택된 슬롯 배열 (편집용) 또는 null
- * @param {string[]}    sellerSlots — 판매자 슬롯 (읽기 전용, 없으면 null)
- * @param {string[]}    overlapSlots — 겹치는 슬롯 (읽기 전용, 없으면 null)
- * @param {boolean}     readonly   — true면 클릭/드래그 불가
  */
 function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readonly) {
   container.innerHTML = "";
@@ -396,7 +531,6 @@ function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readon
     const row = document.createElement("div");
     row.className = "ev-row";
 
-    // 시간 레이블 (칸 위쪽에 붙임)
     const timeLabel = document.createElement("div");
     timeLabel.className = "ev-time-col";
     timeLabel.innerHTML = `<span class="ev-time-label">${hour}</span>`;
@@ -412,7 +546,6 @@ function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readon
         half.className  = "ev-half";
         half.dataset.key = key;
 
-        // 색상 클래스
         if (overlapSet.has(key))  half.classList.add("ev-overlap");
         else if (sellerSet.has(key)) half.classList.add("ev-seller");
         else if (selSet.has(key)) half.classList.add("ev-mine");
@@ -428,14 +561,13 @@ function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readon
     container.appendChild(row);
   });
 
-  // 선택 블록 위에 "공강" 레이블 렌더 (편집 모드에서만)
   if (!readonly) refreshBlockLabels(container, selSet);
 
-  if (readonly) return; // 읽기 전용이면 이벤트 없음
+  if (readonly) return;
 
   /* ---- 드래그 선택 ---- */
   let dragging    = false;
-  let dragAction  = null; // "add" | "remove"
+  let dragAction  = null;
 
   function applySlot(key) {
     if (!key) return;
@@ -449,7 +581,6 @@ function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readon
       saveMyFreeTimes(times);
       selSet.delete(key);
     }
-    // DOM 업데이트
     const half = container.querySelector(`[data-key="${CSS.escape(key)}"]`);
     if (half) {
       half.classList.toggle("ev-mine", selSet.has(key));
@@ -482,10 +613,6 @@ function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readon
   container.addEventListener("pointercancel", endDrag);
 }
 
-/**
- * 연속 블록 맨 위 셀에 "공강" 텍스트 클래스 부여.
- * 이미 붙은 레이블 먼저 제거 후 재계산.
- */
 function refreshBlockLabels(container, selSet) {
   container.querySelectorAll(".ev-half").forEach((h) => {
     h.classList.remove("ev-block-top", "ev-block-mid", "ev-block-bot", "ev-block-single");
@@ -499,7 +626,6 @@ function refreshBlockLabels(container, selSet) {
       allKeys.push(`${day}-${String(h).padStart(2,"0")}:30`);
     });
 
-    // 연속 선택 구간 그룹화
     let inBlock = false;
     let blockEls = [];
 
@@ -507,7 +633,6 @@ function refreshBlockLabels(container, selSet) {
       if (!blockEls.length) return;
       if (blockEls.length === 1) {
         blockEls[0].classList.add("ev-block-single");
-        // 프로필(편집) 모드에서는 "공강" 레이블 없음
       } else {
         blockEls[0].classList.add("ev-block-top");
         for (let i = 1; i < blockEls.length - 1; i++) blockEls[i].classList.add("ev-block-mid");
@@ -531,7 +656,6 @@ function refreshBlockLabels(container, selSet) {
   });
 }
 
-/** flush 내부 — data-free-label은 상세(읽기전용)에서만 사용하므로 편집 모드에서는 설정 안 함 */
 function flushBlockNoLabel(blockEls) {
   if (!blockEls.length) return;
   if (blockEls.length === 1) {
@@ -562,7 +686,6 @@ function buildFreeTimeMatchSection(product) {
   const overlap = sellerTimes.filter((t) => myTimes.includes(t));
   const place   = product.place ?? "";
 
-  // 겹치는 시간 구간 목록 (정렬된 배열)
   function getSegments(slots) {
     const map = new Map();
     slots.filter(isValidTimeSlot).forEach((s) => {
@@ -583,14 +706,12 @@ function buildFreeTimeMatchSection(product) {
     return segs;
   }
 
-  // 범례 + 표
   const legendHtml = `<div class="ft-legend">
     <span class="ft-legend-dot ft-legend-seller"></span>판매자 공강
     <span class="ft-legend-dot ft-legend-mine"></span>내 공강
     <span class="ft-legend-dot ft-legend-overlap"></span>거래 가능
   </div>`;
 
-  // 요약 (겹치는 구간 상위 3개 + 접기/펼치기)
   let summaryHtml = "";
   if (overlap.length) {
     const segs = getSegments(overlap).sort((a, b) => (b.end - b.start) - (a.end - a.start));
@@ -603,7 +724,6 @@ function buildFreeTimeMatchSection(product) {
       : "";
     const allStr = segs.map((s) => `${s.day} ${minToTime(s.start)}~${minToTime(s.end)}`).join(", ");
 
-    // 장소 한 줄
     const meetHtml = place
       ? `<p class="free-time-meet">📍 ${escapeHtml(top3[0])}에 <strong>${escapeHtml(place)}</strong>에서 만나면 좋아요!</p>`
       : "";
@@ -666,7 +786,6 @@ async function showDetail(id) {
     ${buildFreeTimeMatchSection(product)}
     <div class="safety-tip">🔒 안전 거래 팁: 교내 사람이 많은 공개 장소에서, 낮 시간에 직접 만나 확인하고 거래하세요.</div>`;
 
-  // 상세 읽기 전용 시간표 렌더
   const detailTt = document.getElementById("detailTimetable");
   if (detailTt) {
     const sellerTimes  = (product.freeTimes ?? []).filter(isValidTimeSlot);
@@ -677,7 +796,6 @@ async function showDetail(id) {
     }
   }
 
-  // "전체 보기" 토글
   const ftToggleBtn = document.getElementById("ftToggleBtn");
   const ftAll       = document.getElementById("ftAll");
   if (ftToggleBtn && ftAll) {
@@ -694,6 +812,9 @@ async function showDetail(id) {
     btn.classList.toggle("is-fav", now);
     btn.textContent = now ? "♥" : "♡";
     btn.setAttribute("aria-pressed", String(now));
+    btn.classList.remove("fav-bounce");
+    void btn.offsetWidth;
+    btn.classList.add("fav-bounce");
   });
 
   showView("detail");
@@ -780,8 +901,9 @@ productForm.addEventListener("submit", async (e) => {
 
   selectedImageFile = null;
   submitBtn.disabled = false; submitBtn.textContent = "등록하기";
-  await renderList(true); // 등록 후에는 서버에서 새로 받아옴
+  await renderList(true);
   showView("list");
+  showToast("✅ 등록 완료!");
 });
 
 /* ===========================================================
@@ -818,6 +940,25 @@ async function renderMyProducts() {
   mine.forEach((p) => myProductGrid.appendChild(createCard(p)));
 }
 
+function renderCourseTagList() {
+  const tagList = document.getElementById("courseTagList");
+  if (!tagList) return;
+  const courses = loadMyCourses();
+  if (!courses.length) {
+    tagList.innerHTML = `<span class="course-tag-empty">아직 추가된 과목이 없어요</span>`;
+    return;
+  }
+  tagList.innerHTML = courses.map((c) =>
+    `<span class="course-tag">${escapeHtml(c)}<button type="button" class="course-tag-remove" data-course="${escapeHtml(c)}" aria-label="${escapeHtml(c)} 삭제">✕</button></span>`
+  ).join("");
+  tagList.querySelectorAll(".course-tag-remove").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      removeMyCourse(btn.dataset.course);
+      renderCourseTagList();
+    });
+  });
+}
+
 function openProfile() {
   const nickname     = loadNickname();
   const profileTitle = document.querySelector("#profileView .view-title");
@@ -825,6 +966,7 @@ function openProfile() {
   nicknameInput.value     = nickname;
   nicknameSavedMsg.hidden = true;
   renderTimetable();
+  renderCourseTagList();
   renderMyProducts();
   showView("profile");
 }
@@ -840,6 +982,18 @@ saveNicknameBtn.addEventListener("click", () => {
   setTimeout(() => { nicknameSavedMsg.hidden = true; }, 2000);
 });
 
+// 수강 과목 추가
+document.getElementById("addCourseBtn")?.addEventListener("click", () => {
+  const inp = document.getElementById("courseTagInput");
+  if (inp && addMyCourse(inp.value)) { inp.value = ""; renderCourseTagList(); }
+});
+document.getElementById("courseTagInput")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (addMyCourse(e.target.value)) { e.target.value = ""; renderCourseTagList(); }
+  }
+});
+
 /* ===========================================================
  * 이벤트 바인딩
  * =========================================================== */
@@ -851,7 +1005,7 @@ document.getElementById("profileBtn").addEventListener("click", openProfile);
 
 document.getElementById("homeBtn").addEventListener("click", () => {
   showView("list");
-  renderList(true); // 홈으로 돌아올 때는 서버 재요청
+  renderList(true);
 });
 
 document.getElementById("tabBar").addEventListener("click", (e) => {
@@ -860,7 +1014,7 @@ document.getElementById("tabBar").addEventListener("click", (e) => {
   currentTab = tab.dataset.tab;
   document.querySelectorAll("#tabBar .tab").forEach((t) => t.classList.remove("active"));
   tab.classList.add("active");
-  renderList(false); // 탭 전환은 캐시 사용
+  renderList(false);
 });
 
 /* ---- 검색: 한글 조합 완성 후에만 renderList, 연쇄 호출 방지 ---- */
@@ -872,7 +1026,7 @@ searchInput.addEventListener("compositionend",   () => {
   renderList(false);
 });
 searchInput.addEventListener("input", () => {
-  if (isComposing) return;        // 한글 조합 중이면 무시
+  if (isComposing) return;
   searchKeyword = searchInput.value.trim();
   renderList(false);
 });
@@ -895,10 +1049,10 @@ onboardingCloseBtn.addEventListener("click", () => {
 });
 
 updateHeaderNickname();
-renderList(true);  // 최초 로딩은 서버 요청
+renderList(true);
 showView("list");
 
-/* ---- 히어로 검색창 동기화 (renderList 직접 호출하지 않음) ---- */
+/* ---- 히어로 검색창 동기화 ---- */
 const heroSearchInput = document.getElementById("heroSearchInput");
 if (heroSearchInput) {
   let heroComposing = false;
@@ -915,7 +1069,6 @@ if (heroSearchInput) {
     searchKeyword     = heroSearchInput.value.trim();
     renderList(false);
   });
-  // 헤더 → 히어로 (다른 화면에서 돌아왔을 때 동기화)
   searchInput.addEventListener("input", () => {
     heroSearchInput.value = searchInput.value;
   });
