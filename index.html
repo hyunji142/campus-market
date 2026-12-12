@@ -173,20 +173,11 @@
       <div class="profile-card">
         <h3 class="profile-section-title">내 공강 시간 <span class="profile-section-hint">(거래 가능한 시간을 선택하세요)</span></h3>
         <div class="timetable-wrap">
-          <table class="timetable" id="freeTimeTable">
-            <thead>
-              <tr>
-                <th></th>
-                <th>09:00</th><th>10:00</th><th>11:00</th><th>12:00</th><th>13:00</th>
-                <th>14:00</th><th>15:00</th><th>16:00</th><th>17:00</th><th>18:00</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- JS로 렌더링 -->
-            </tbody>
-          </table>
+          <div class="ev-timetable" id="freeTimeTable">
+            <!-- JS로 렌더링 (에브리타임 형태) -->
+          </div>
         </div>
-        <p class="timetable-hint">선택한 칸 = 공강(거래 가능) 시간</p>
+        <p class="timetable-hint">칸을 눌러 공강(거래 가능) 시간을 선택하세요. 드래그로 여러 칸을 한 번에 선택할 수 있어요.</p>
       </div>
 
       <!-- 내가 올린 상품 -->

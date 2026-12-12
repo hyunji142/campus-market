@@ -992,3 +992,145 @@ body {
   padding: 5px 2px;
   letter-spacing: -0.2px;
 }
+
+/* =====================================================================
+ * 에브리타임형 시간표
+ * ===================================================================== */
+
+/* 컨테이너 */
+.ev-timetable {
+  --ev-col: 5;                   /* 요일 수 */
+  --ev-time-w: 28px;             /* 시간 레이블 열 너비 */
+  --ev-half-h: 20px;             /* 30분 셀 높이 */
+  --ev-cell-gap: 1px;            /* 셀 간격 */
+  --ev-free-color: #bfdbfe;      /* 내 공강 — 파스텔 파란 */
+  --ev-seller-color: #bfdbfe;    /* 판매자 공강 — 같은 파스텔 파란 */
+  --ev-overlap-color: #16a34a;   /* 겹치는 공강 — 진한 초록 */
+  --ev-overlap-text: #fff;
+
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  font-size: 0.72rem;
+  user-select: none;
+  touch-action: none;   /* 드래그 중 스크롤 방지 */
+  background: #fff;
+}
+
+/* 헤더 행 (요일) */
+.ev-header {
+  display: grid;
+  grid-template-columns: var(--ev-time-w) repeat(var(--ev-col), 1fr);
+  background: var(--color-border-light);
+  border-bottom: 1px solid var(--color-border);
+}
+.ev-header .ev-time-col { border-right: 1px solid var(--color-border); }
+.ev-day-cell {
+  text-align: center;
+  padding: 5px 2px;
+  font-weight: 700;
+  color: var(--color-text-sub);
+  font-size: 0.75rem;
+  border-left: 1px solid var(--color-border);
+}
+
+/* 시간 행 */
+.ev-row {
+  display: grid;
+  grid-template-columns: var(--ev-time-w) repeat(var(--ev-col), 1fr);
+  border-bottom: 1px solid var(--color-border);
+}
+.ev-row:last-child { border-bottom: none; }
+
+/* 시간 레이블 열 */
+.ev-time-col {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding-right: 4px;
+  border-right: 1px solid var(--color-border);
+  min-width: var(--ev-time-w);
+}
+.ev-time-label {
+  font-size: 0.65rem;
+  color: var(--color-text-hint);
+  line-height: 1;
+  margin-top: -6px;   /* 행 위쪽 선에 맞춰 올림 */
+  display: block;
+}
+
+/* 요일 열 */
+.ev-day-col {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--color-border);
+}
+
+/* 30분 셀 */
+.ev-half {
+  height: var(--ev-half-h);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.08s;
+}
+/* 위/아래 반셀 구분 점선 */
+.ev-half-bottom {
+  border-top: 1px dashed rgba(0,0,0,.08);
+}
+.ev-half:hover:not(.ev-mine):not(.ev-seller):not(.ev-overlap) {
+  background: #f0f9ff;
+}
+
+/* 내 공강 선택 색 */
+.ev-half.ev-mine     { background: var(--ev-free-color); }
+/* 판매자 공강 색 */
+.ev-half.ev-seller   { background: var(--ev-seller-color); }
+/* 겹치는 공강 색 */
+.ev-half.ev-overlap  { background: var(--ev-overlap-color); }
+
+/* 연속 블록 맨 위 셀에 "공강" 텍스트 */
+.ev-half.ev-block-top::before,
+.ev-half.ev-block-single::before {
+  content: attr(data-free-label);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  pointer-events: none;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 연속 블록 경계 — 위쪽 블록 맨 아래와 아래쪽 블록 맨 위 사이 구분선 제거 */
+.ev-half.ev-block-top,
+.ev-half.ev-block-mid { border-bottom: none; }
+
+/* 읽기 전용 (상세 화면) 소형 버전 */
+.ev-timetable-sm {
+  --ev-half-h: 16px;
+  --ev-time-w: 22px;
+  font-size: 0.65rem;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+.ev-timetable-sm .ev-half { cursor: default; }
+.ev-timetable-sm .ev-half:hover { background: inherit; }
+.ev-timetable-sm .ev-block-top::before,
+.ev-timetable-sm .ev-block-single::before { display: none; }
+
+/* 모바일: 5열이 항상 들어오도록 */
+@media (max-width: 480px) {
+  .ev-timetable {
+    --ev-time-w: 22px;
+    --ev-half-h: 18px;
+    font-size: 0.65rem;
+  }
+  .ev-day-cell { font-size: 0.68rem; padding: 4px 1px; }
+}

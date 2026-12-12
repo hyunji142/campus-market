@@ -2,16 +2,10 @@
 
 /* =========================================================================
  * 캠퍼스 마켓
- *
- * API
- *   GET  /books  → 상품 목록
- *   POST /books  → 상품 등록 (title, course, professor?, price, imageUrl?,
- *                              description?, sellerName?, freeTimes?)
  * ========================================================================= */
 
 const API_URL        = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/books";
 const UPLOAD_URL_API = "https://ha0k5cgo81.execute-api.ap-southeast-2.amazonaws.com/upload-url";
-
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /* ===========================================================
@@ -25,13 +19,12 @@ async function loadProducts() {
   return Array.isArray(data) ? data : (data.items ?? data.books ?? []);
 }
 
-/** POST /books — professor와 sellerName을 각각 독립된 필드로 전송 */
 async function saveProduct({ title, course, professor, price, imageUrl, description, sellerName, freeTimes }) {
   const payload = { title, course, price };
-  if (professor)   payload.professor   = professor;   // 교수명 (교재 전용)
+  if (professor)   payload.professor   = professor;
   if (imageUrl)    payload.imageUrl    = imageUrl;
   if (description) payload.description = description;
-  if (sellerName)  payload.sellerName  = sellerName;  // 항상 닉네임
+  if (sellerName)  payload.sellerName  = sellerName;
   if (freeTimes && freeTimes.length) payload.freeTimes = freeTimes;
 
   const res = await fetch(API_URL, {
@@ -41,7 +34,7 @@ async function saveProduct({ title, course, professor, price, imageUrl, descript
   });
   if (!res.ok) {
     let msg = `등록 실패 (${res.status})`;
-    try { const j = await res.json(); msg = j.message ?? j.error ?? msg; } catch { /* ignore */ }
+    try { const j = await res.json(); msg = j.message ?? j.error ?? msg; } catch { /**/ }
     throw new Error(msg);
   }
   return await res.json();
@@ -53,8 +46,7 @@ async function saveProduct({ title, course, professor, price, imageUrl, descript
 const FAVORITES_KEY = "campus-market-favorites";
 
 function loadFavorites() {
-  try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]"); }
-  catch { return []; }
+  try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]"); } catch { return []; }
 }
 function saveFavorites(ids) { localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids)); }
 function toggleFavorite(id) {
@@ -71,25 +63,23 @@ function isFavorite(id) { return loadFavorites().includes(id); }
 const NICKNAME_KEY   = "campus-market-nickname";
 const FREE_TIMES_KEY = "campus-market-free-times";
 
-function loadNickname()    { return localStorage.getItem(NICKNAME_KEY) ?? ""; }
-function saveNickname(n)   { localStorage.setItem(NICKNAME_KEY, n); }
+function loadNickname()  { return localStorage.getItem(NICKNAME_KEY) ?? ""; }
+function saveNickname(n) { localStorage.setItem(NICKNAME_KEY, n); }
 
 /**
- * 공강 시간 로드 — "화-HH:MM" 형식만 반환.
- * 예전 "화-3" 같은 교시 형식은 무시한다.
+ * 유효한 슬롯 형식: "월-09:00" 또는 "월-09:30"
+ * 분은 00 또는 30만 허용. 구형 "월-3" 형식 차단.
  */
+function isValidTimeSlot(s) {
+  return typeof s === "string" && /^[월화수목금]-\d{2}:(00|30)$/.test(s);
+}
+
 function loadMyFreeTimes() {
   try {
-    const all = JSON.parse(localStorage.getItem(FREE_TIMES_KEY) ?? "[]");
-    return all.filter(isValidTimeSlot);
+    return JSON.parse(localStorage.getItem(FREE_TIMES_KEY) ?? "[]").filter(isValidTimeSlot);
   } catch { return []; }
 }
 function saveMyFreeTimes(arr) { localStorage.setItem(FREE_TIMES_KEY, JSON.stringify(arr)); }
-
-/** "월-09:00" 형식 검증 (구형 "월-3" 형식 걸러냄) */
-function isValidTimeSlot(s) {
-  return typeof s === "string" && /^[월화수목금]-\d{2}:\d{2}$/.test(s);
-}
 
 /* ===========================================================
  * 화면 전환
@@ -100,7 +90,6 @@ const views = {
   detail:  document.getElementById("detailView"),
   profile: document.getElementById("profileView"),
 };
-
 function showView(name) {
   Object.keys(views).forEach((k) => { views[k].hidden = k !== name; });
   window.scrollTo(0, 0);
@@ -126,12 +115,7 @@ async function uploadImage(file) {
   if (!res.ok) throw new Error(`업로드 주소 발급 실패 (${res.status})`);
   const { uploadUrl, imageUrl } = await res.json();
   if (!uploadUrl || !imageUrl) throw new Error("업로드 주소를 받지 못했습니다.");
-
-  const put = await fetch(uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type },
-  });
+  const put = await fetch(uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
   if (!put.ok) throw new Error(`사진 업로드 실패 (${put.status})`);
   return imageUrl;
 }
@@ -144,73 +128,61 @@ function buildImageHtml(product, cls) {
 }
 
 /* ===========================================================
- * 공강 유틸 — 시간대 형식 "화-13:00"
+ * 공강 유틸 — 30분 단위
  * =========================================================== */
-const DAYS     = ["월", "화", "수", "목", "금"];
-const TIME_SLOTS = [
-  "09:00","10:00","11:00","12:00","13:00",
-  "14:00","15:00","16:00","17:00","18:00",
-];
+const DAYS = ["월", "화", "수", "목", "금"];
+
+/** 시간 문자열을 분 단위 정수로 변환. "13:30" → 810 */
+function timeToMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+/** 분 단위 정수를 "HH:MM" 문자열로 변환. 810 → "13:30" */
+function minToTime(m) {
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 === 0 ? "00" : "30"}`;
+}
 
 /**
- * freeTimes 배열(["화-13:00","화-14:00","목-09:00",...])을
- * 요일별 연속 구간으로 묶어 사람이 읽기 좋은 문자열로 반환.
- *
- * 예: ["화-13:00","화-14:00","목-09:00"]
- *   → "화 13:00~15:00, 목 09:00~10:00"
- *
- * "HH:MM" 형식이 아닌 구형 항목은 자동 무시.
+ * freeTimes 배열(["화-13:00","화-13:30","화-14:00",...])을
+ * 요일별 연속 구간으로 묶어 "화 13:00~14:30" 형태 문자열로 반환.
+ * 구형 형식은 무시.
  */
 function formatFreeTimes(freeTimes) {
   if (!freeTimes || !freeTimes.length) return "";
-
-  // 유효한 시간대만 필터
   const valid = freeTimes.filter(isValidTimeSlot);
   if (!valid.length) return "";
 
-  // 요일별로 시간 모으기
   const map = new Map();
   valid.forEach((s) => {
     const [day, time] = s.split("-");
-    if (!map.has(day)) map.set(day, new Set());
-    map.get(day).add(time);
+    if (!map.has(day)) map.set(day, []);
+    map.get(day).push(timeToMin(time));
   });
 
-  // 시간 → 정수 시(hour) 변환
-  const toHour = (t) => parseInt(t.split(":")[0], 10);
-
-  // 연속 구간 묶기
   const parts = [];
   DAYS.filter((d) => map.has(d)).forEach((day) => {
-    const hours = [...map.get(day)]
-      .map(toHour)
-      .sort((a, b) => a - b);
-
-    // 연속 구간 그룹화
+    const mins = [...new Set(map.get(day))].sort((a, b) => a - b);
+    // 연속 구간 묶기 (30분 단위 연속)
     const groups = [];
-    let start = hours[0], prev = hours[0];
-    for (let i = 1; i < hours.length; i++) {
-      if (hours[i] === prev + 1) {
-        prev = hours[i];
-      } else {
-        groups.push([start, prev]);
-        start = prev = hours[i];
-      }
+    let start = mins[0], prev = mins[0];
+    for (let i = 1; i < mins.length; i++) {
+      if (mins[i] === prev + 30) { prev = mins[i]; }
+      else { groups.push([start, prev]); start = prev = mins[i]; }
     }
     groups.push([start, prev]);
-
     groups.forEach(([s, e]) => {
-      const startStr = `${String(s).padStart(2,"0")}:00`;
-      const endStr   = `${String(e + 1).padStart(2,"0")}:00`;
-      parts.push(`${day} ${startStr}~${endStr}`);
+      parts.push(`${day} ${minToTime(s)}~${minToTime(e + 30)}`);
     });
   });
-
   return parts.join(", ");
 }
 
 /* ===========================================================
  * 화면 1 — 목록
+ * [버그 수정]
+ *   - cachedProducts가 있으면 서버 재요청 없이 필터만 수행
+ *   - renderSeq로 레이스 컨디션 차단
+ *   - 한글 조합(composition) 완성 후에만 검색 실행
  * =========================================================== */
 const productGrid   = document.getElementById("productGrid");
 const emptyListMsg  = document.getElementById("emptyListMsg");
@@ -220,6 +192,8 @@ const searchInput   = document.getElementById("searchInput");
 let currentTab     = "전체";
 let searchKeyword  = "";
 let cachedProducts = [];
+/** 렌더 버전 카운터 — await 사이에 새 렌더가 시작됐으면 이전 결과 버림 */
+let renderSeq = 0;
 
 function matchesSearch(p) {
   if (!searchKeyword) return true;
@@ -257,8 +231,7 @@ function createCard(product) {
   card.tabIndex = 0;
 
   const fav        = isFavorite(product.id);
-  const courseLine = product.course
-    ? `<div class="card-subject">${escapeHtml(product.course)}</div>` : "";
+  const courseLine = product.course ? `<div class="card-subject">${escapeHtml(product.course)}</div>` : "";
   const badgesHtml = buildBadgesHtml(product);
 
   card.innerHTML = `
@@ -289,29 +262,40 @@ function createCard(product) {
   card.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
   });
-
   return card;
 }
 
-async function renderList() {
+/**
+ * renderList(forceReload)
+ *   forceReload=true  → 서버에서 새로 받아옴 (등록 완료, 홈 버튼, 탭 첫 진입)
+ *   forceReload=false → cachedProducts 필터만 (검색, 탭 전환)
+ */
+async function renderList(forceReload = false) {
+  const seq = ++renderSeq;   // 이 호출의 고유 버전
+
+  // 즉시 화면 비우기 (레이스 컨디션 방지)
   productGrid.innerHTML   = "";
   subjectGroups.innerHTML = "";
   emptyListMsg.hidden     = true;
 
-  let all;
-  try {
-    all = await loadProducts();
-    cachedProducts = all;
-  } catch (err) {
-    productGrid.hidden    = false;
-    subjectGroups.hidden  = true;
-    productGrid.innerHTML =
-      `<p class="empty-msg" style="color:var(--color-danger)">목록을 불러오지 못했습니다.<br>${escapeHtml(err.message)}</p>`;
-    updateCountBadge(0);
-    return;
+  if (forceReload || !cachedProducts.length) {
+    try {
+      const fetched = await loadProducts();
+      // await 사이에 더 새로운 renderList가 시작됐으면 이 결과를 버림
+      if (seq !== renderSeq) return;
+      cachedProducts = fetched;
+    } catch (err) {
+      if (seq !== renderSeq) return;
+      productGrid.hidden    = false;
+      subjectGroups.hidden  = true;
+      productGrid.innerHTML =
+        `<p class="empty-msg" style="color:var(--color-danger)">목록을 불러오지 못했습니다.<br>${escapeHtml(err.message)}</p>`;
+      updateCountBadge(0);
+      return;
+    }
   }
 
-  const list = filterProducts(all);
+  const list = filterProducts(cachedProducts);
   updateCountBadge(list.length);
 
   if (currentTab === "과목별") {
@@ -374,14 +358,184 @@ function renderSubjectGroups(books) {
 }
 
 /* ===========================================================
+ * 에브리타임형 시간표
+ *   행 = 시간 (9시~20시, 각 행에 00분/30분 두 개 셀)
+ *   열 = 요일 (월~금)
+ *   저장 형식: "화-13:00", "화-13:30"
+ * =========================================================== */
+const EV_HOURS = [9,10,11,12,13,14,15,16,17,18,19,20]; // 9시~20시
+
+/**
+ * 에브리타임 형태 시간표 렌더링
+ * @param {HTMLElement} container  — .ev-timetable div
+ * @param {string[]}    selected   — 현재 선택된 슬롯 배열 (편집용) 또는 null
+ * @param {string[]}    sellerSlots — 판매자 슬롯 (읽기 전용, 없으면 null)
+ * @param {string[]}    overlapSlots — 겹치는 슬롯 (읽기 전용, 없으면 null)
+ * @param {boolean}     readonly   — true면 클릭/드래그 불가
+ */
+function buildEvTimetable(container, selected, sellerSlots, overlapSlots, readonly) {
+  container.innerHTML = "";
+
+  const selSet     = new Set(selected     ?? []);
+  const sellerSet  = new Set(sellerSlots  ?? []);
+  const overlapSet = new Set(overlapSlots ?? []);
+
+  /* ---- 헤더 행 ---- */
+  const header = document.createElement("div");
+  header.className = "ev-header";
+  header.innerHTML = `<div class="ev-time-col"></div>` +
+    DAYS.map((d) => `<div class="ev-day-cell">${d}</div>`).join("");
+  container.appendChild(header);
+
+  /* ---- 시간 행 ---- */
+  EV_HOURS.forEach((hour) => {
+    const row = document.createElement("div");
+    row.className = "ev-row";
+
+    // 시간 레이블 (칸 위쪽에 붙임)
+    const timeLabel = document.createElement("div");
+    timeLabel.className = "ev-time-col";
+    timeLabel.innerHTML = `<span class="ev-time-label">${hour}</span>`;
+    row.appendChild(timeLabel);
+
+    DAYS.forEach((day) => {
+      const cell = document.createElement("div");
+      cell.className = "ev-day-col";
+
+      ["00", "30"].forEach((min) => {
+        const key   = `${day}-${String(hour).padStart(2,"0")}:${min}`;
+        const half  = document.createElement("div");
+        half.className  = "ev-half";
+        half.dataset.key = key;
+
+        // 색상 클래스
+        if (overlapSet.has(key))  half.classList.add("ev-overlap");
+        else if (sellerSet.has(key)) half.classList.add("ev-seller");
+        else if (selSet.has(key)) half.classList.add("ev-mine");
+
+        if (min === "30") half.classList.add("ev-half-bottom");
+
+        cell.appendChild(half);
+      });
+
+      row.appendChild(cell);
+    });
+
+    container.appendChild(row);
+  });
+
+  // 선택 블록 위에 "공강" 레이블 렌더 (편집 모드에서만)
+  if (!readonly) refreshBlockLabels(container, selSet);
+
+  if (readonly) return; // 읽기 전용이면 이벤트 없음
+
+  /* ---- 드래그 선택 ---- */
+  let dragging    = false;
+  let dragAction  = null; // "add" | "remove"
+
+  function applySlot(key) {
+    if (!key) return;
+    const times = loadMyFreeTimes();
+    if (dragAction === "add" && !times.includes(key)) {
+      times.push(key);
+      saveMyFreeTimes(times);
+      selSet.add(key);
+    } else if (dragAction === "remove" && times.includes(key)) {
+      times.splice(times.indexOf(key), 1);
+      saveMyFreeTimes(times);
+      selSet.delete(key);
+    }
+    // DOM 업데이트
+    const half = container.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    if (half) {
+      half.classList.toggle("ev-mine", selSet.has(key));
+    }
+  }
+
+  container.addEventListener("pointerdown", (e) => {
+    const half = e.target.closest(".ev-half");
+    if (!half) return;
+    e.preventDefault();
+    dragging   = true;
+    dragAction = selSet.has(half.dataset.key) ? "remove" : "add";
+    applySlot(half.dataset.key);
+    container.setPointerCapture(e.pointerId);
+  });
+
+  container.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const half = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".ev-half");
+    if (half) applySlot(half.dataset.key);
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging   = false;
+    dragAction = null;
+    refreshBlockLabels(container, selSet);
+  };
+  container.addEventListener("pointerup",     endDrag);
+  container.addEventListener("pointercancel", endDrag);
+}
+
+/**
+ * 연속 블록 맨 위 셀에 "공강" 텍스트 클래스 부여.
+ * 이미 붙은 레이블 먼저 제거 후 재계산.
+ */
+function refreshBlockLabels(container, selSet) {
+  container.querySelectorAll(".ev-half").forEach((h) => {
+    h.classList.remove("ev-block-top", "ev-block-mid", "ev-block-bot", "ev-block-single");
+    h.removeAttribute("data-free-label");
+  });
+
+  DAYS.forEach((day) => {
+    const allKeys = [];
+    EV_HOURS.forEach((h) => {
+      allKeys.push(`${day}-${String(h).padStart(2,"0")}:00`);
+      allKeys.push(`${day}-${String(h).padStart(2,"0")}:30`);
+    });
+
+    // 연속 선택 구간 그룹화
+    let inBlock = false;
+    let blockEls = [];
+
+    const flush = () => {
+      if (!blockEls.length) return;
+      if (blockEls.length === 1) {
+        blockEls[0].classList.add("ev-block-single");
+        blockEls[0].dataset.freeLabel = "공강";
+      } else {
+        blockEls[0].classList.add("ev-block-top");
+        blockEls[0].dataset.freeLabel = "공강";
+        for (let i = 1; i < blockEls.length - 1; i++) blockEls[i].classList.add("ev-block-mid");
+        blockEls[blockEls.length - 1].classList.add("ev-block-bot");
+      }
+      blockEls = [];
+    };
+
+    allKeys.forEach((key) => {
+      const el = container.querySelector(`[data-key="${CSS.escape(key)}"]`);
+      if (!el) return;
+      if (selSet.has(key)) {
+        inBlock = true;
+        blockEls.push(el);
+      } else {
+        if (inBlock) flush();
+        inBlock = false;
+      }
+    });
+    if (inBlock) flush();
+  });
+}
+
+/* ===========================================================
  * 화면 3 — 상품 상세
  * =========================================================== */
 const detailContent = document.getElementById("detailContent");
 
-/** 공강 매칭 HTML 블록 — 구형 교시 형식은 무시 */
-function buildFreeTimeMatchHtml(product) {
-  // freeTimes 없거나 유효한 시간대 항목이 없는 경우
-  const sellerTimes = (product.freeTimes ?? []).filter(isValidTimeSlot);
+function buildFreeTimeMatchSection(product) {
+  const sellerTimes  = (product.freeTimes ?? []).filter(isValidTimeSlot);
+  const myTimes      = loadMyFreeTimes();
 
   if (!sellerTimes.length) {
     return `<div class="free-time-block">
@@ -390,10 +544,9 @@ function buildFreeTimeMatchHtml(product) {
     </div>`;
   }
 
-  const myTimes    = loadMyFreeTimes();
   const overlap    = sellerTimes.filter((t) => myTimes.includes(t));
-  const sellerStr  = formatFreeTimes(sellerTimes);
   const overlapStr = formatFreeTimes(overlap);
+  const sellerStr  = formatFreeTimes(sellerTimes);
 
   const matchHtml = overlap.length
     ? `<div class="free-time-match">🤝 같이 비는 시간: <strong>${escapeHtml(overlapStr)}</strong></div>`
@@ -402,6 +555,7 @@ function buildFreeTimeMatchHtml(product) {
   return `<div class="free-time-block">
     <h4 class="free-time-title">🕐 공강 매칭</h4>
     <p class="free-time-seller">판매자 공강: <span>${escapeHtml(sellerStr)}</span></p>
+    <div class="ev-timetable ev-timetable-sm" id="detailTimetable"></div>
     ${matchHtml}
   </div>`;
 }
@@ -414,20 +568,13 @@ async function showDetail(id) {
   }
   if (!product) return;
 
-  const fav = isFavorite(product.id);
-
-  // 판매자 행 — 항상 sellerName 필드 사용
-  const sellerRow = product.sellerName
+  const fav          = isFavorite(product.id);
+  const sellerRow    = product.sellerName
     ? `<div class="detail-row"><dt>판매자</dt><dd>${escapeHtml(product.sellerName)}</dd></div>` : "";
-
-  // 과목명 행
-  const courseRow = product.course
+  const courseRow    = product.course
     ? `<div class="detail-row"><dt>과목명</dt><dd>${escapeHtml(product.course)}</dd></div>` : "";
-
-  // 교수명 행 — 교재일 때(course가 있거나 professor 필드가 있을 때)만 표시
   const professorRow = product.professor
     ? `<div class="detail-row"><dt>교수명</dt><dd>${escapeHtml(product.professor)}</dd></div>` : "";
-
   const hasDesc  = product.description && String(product.description).trim();
   const descHtml = hasDesc
     ? escapeHtml(product.description)
@@ -442,15 +589,24 @@ async function showDetail(id) {
     <h3 class="detail-title">${escapeHtml(product.title)}</h3>
     <div class="detail-price">${formatPrice(product.price)}</div>
     <dl class="detail-meta">
-      ${sellerRow}
-      ${courseRow}
-      ${professorRow}
+      ${sellerRow}${courseRow}${professorRow}
     </dl>
     <div class="detail-description">
       <h4 class="detail-desc-title">상품 설명</h4>
       <p class="detail-desc-body">${descHtml}</p>
     </div>
-    ${buildFreeTimeMatchHtml(product)}`;
+    ${buildFreeTimeMatchSection(product)}`;
+
+  // 상세 읽기 전용 시간표 렌더
+  const detailTt = document.getElementById("detailTimetable");
+  if (detailTt) {
+    const sellerTimes  = (product.freeTimes ?? []).filter(isValidTimeSlot);
+    const myTimes      = loadMyFreeTimes();
+    const overlap      = sellerTimes.filter((t) => myTimes.includes(t));
+    if (sellerTimes.length) {
+      buildEvTimetable(detailTt, [], sellerTimes, overlap, true);
+    }
+  }
 
   document.getElementById("detailFavBtn").addEventListener("click", () => {
     const now = toggleFavorite(product.id);
@@ -482,18 +638,10 @@ priceInput.addEventListener("input", () => {
 
 imageInput.addEventListener("change", () => {
   const file = imageInput.files?.[0];
-  if (!file) {
-    selectedImageFile = null;
-    imagePreview.hidden = true;
-    imagePreviewImg.removeAttribute("src");
-    return;
-  }
+  if (!file) { selectedImageFile = null; imagePreview.hidden = true; imagePreviewImg.removeAttribute("src"); return; }
   if (file.size > MAX_IMAGE_BYTES) {
     showFormAlert("사진은 5MB 이하로 올려 주세요");
-    selectedImageFile = null;
-    imageInput.value  = "";
-    imagePreview.hidden = true;
-    imagePreviewImg.removeAttribute("src");
+    selectedImageFile = null; imageInput.value = ""; imagePreview.hidden = true; imagePreviewImg.removeAttribute("src");
     return;
   }
   hideFormAlert();
@@ -522,48 +670,36 @@ function openForm() {
 
 productForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-
   const title       = document.getElementById("titleInput").value.trim();
   const price       = priceInput.value.trim();
   const course      = subjectInput.value.trim();
-  const professor   = document.getElementById("professorInput").value.trim(); // 교수명
+  const professor   = document.getElementById("professorInput").value.trim();
   const description = document.getElementById("descriptionInput").value.trim();
-  const sellerName  = loadNickname();   // 판매자 = 항상 내 닉네임
+  const sellerName  = loadNickname();
   const freeTimes   = loadMyFreeTimes();
 
   if (!title && !price) { showFormAlert("제목과 가격을 입력해 주세요."); return; }
   if (!title)            { showFormAlert("제목을 입력해 주세요."); return; }
   if (!price)            { showFormAlert("가격을 입력해 주세요."); return; }
-
-  if (selectedImageFile && selectedImageFile.size > MAX_IMAGE_BYTES) {
-    showFormAlert("사진은 5MB 이하로 올려 주세요");
-    return;
-  }
+  if (selectedImageFile && selectedImageFile.size > MAX_IMAGE_BYTES) { showFormAlert("사진은 5MB 이하로 올려 주세요"); return; }
 
   hideFormAlert();
-
   const submitBtn = productForm.querySelector('[type="submit"]');
-  submitBtn.disabled    = true;
-  submitBtn.textContent = "등록 중…";
+  submitBtn.disabled = true; submitBtn.textContent = "등록 중…";
 
   try {
     let imageUrl;
     if (selectedImageFile) imageUrl = await uploadImage(selectedImageFile);
-
-    // professor와 sellerName이 완전히 분리된 필드로 전송
     await saveProduct({ title, course, professor, price: Number(price), imageUrl, description, sellerName, freeTimes });
   } catch (err) {
     showFormAlert(`등록에 실패했습니다: ${escapeHtml(err.message)}`);
-    submitBtn.disabled    = false;
-    submitBtn.textContent = "등록하기";
+    submitBtn.disabled = false; submitBtn.textContent = "등록하기";
     return;
   }
 
-  selectedImageFile     = null;
-  submitBtn.disabled    = false;
-  submitBtn.textContent = "등록하기";
-
-  await renderList();
+  selectedImageFile = null;
+  submitBtn.disabled = false; submitBtn.textContent = "등록하기";
+  await renderList(true); // 등록 후에는 서버에서 새로 받아옴
   showView("list");
 });
 
@@ -573,89 +709,38 @@ productForm.addEventListener("submit", async (e) => {
 const nicknameInput    = document.getElementById("nicknameInput");
 const saveNicknameBtn  = document.getElementById("saveNicknameBtn");
 const nicknameSavedMsg = document.getElementById("nicknameSavedMsg");
-const freeTimeTableBody = document.getElementById("freeTimeTable").querySelector("tbody");
+const freeTimeTableEl  = document.getElementById("freeTimeTable");
 const myProductGrid    = document.getElementById("myProductGrid");
 const myProductEmpty   = document.getElementById("myProductEmpty");
 const headerNickname   = document.getElementById("headerNickname");
 
-/** 헤더 닉네임 레이블 갱신 */
 function updateHeaderNickname() {
   const n = loadNickname();
-  if (headerNickname) {
-    headerNickname.textContent = n ? `${n}님` : "";
-  }
+  if (headerNickname) headerNickname.textContent = n ? `${n}님` : "";
 }
 
-/** 시간표 tbody 렌더링 — 시간대 형식 */
 function renderTimetable() {
   const selected = loadMyFreeTimes();
-  freeTimeTableBody.innerHTML = "";
-  DAYS.forEach((day) => {
-    const tr = document.createElement("tr");
-    const th = document.createElement("th");
-    th.textContent = day;
-    tr.appendChild(th);
-    TIME_SLOTS.forEach((slot) => {
-      const key = `${day}-${slot}`;
-      const td  = document.createElement("td");
-      td.setAttribute("data-key", key);
-      td.setAttribute("role", "checkbox");
-      td.setAttribute("aria-checked", String(selected.includes(key)));
-      td.setAttribute("tabindex", "0");
-      td.title = `${day} ${slot}`;
-      if (selected.includes(key)) td.classList.add("selected");
-      td.addEventListener("click", () => toggleCell(td, key));
-      td.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleCell(td, key); }
-      });
-      tr.appendChild(td);
-    });
-    freeTimeTableBody.appendChild(tr);
-  });
-}
-
-function toggleCell(td, key) {
-  const times = loadMyFreeTimes();
-  const idx   = times.indexOf(key);
-  if (idx === -1) {
-    times.push(key);
-    td.classList.add("selected");
-    td.setAttribute("aria-checked", "true");
-  } else {
-    times.splice(idx, 1);
-    td.classList.remove("selected");
-    td.setAttribute("aria-checked", "false");
-  }
-  saveMyFreeTimes(times);
+  buildEvTimetable(freeTimeTableEl, selected, null, null, false);
 }
 
 async function renderMyProducts() {
   myProductGrid.innerHTML = "";
   myProductEmpty.hidden   = true;
-
   const nickname = loadNickname();
   if (!nickname) { myProductEmpty.hidden = false; return; }
-
   let all;
-  try {
-    all = await loadProducts();
-    cachedProducts = all;
-  } catch { myProductEmpty.hidden = false; return; }
-
+  try { all = await loadProducts(); cachedProducts = all; }
+  catch { myProductEmpty.hidden = false; return; }
   const mine = all.filter((p) => p.sellerName === nickname);
   if (!mine.length) { myProductEmpty.hidden = false; return; }
   mine.forEach((p) => myProductGrid.appendChild(createCard(p)));
 }
 
 function openProfile() {
-  const nickname = loadNickname();
-
-  // 닉네임 없으면 타이틀 "프로필 설정", 있으면 "내 프로필"
+  const nickname     = loadNickname();
   const profileTitle = document.querySelector("#profileView .view-title");
-  if (profileTitle) {
-    profileTitle.childNodes[0].textContent = nickname ? "내 프로필" : "프로필 설정";
-  }
-
+  if (profileTitle) profileTitle.childNodes[0].textContent = nickname ? "내 프로필" : "프로필 설정";
   nicknameInput.value     = nickname;
   nicknameSavedMsg.hidden = true;
   renderTimetable();
@@ -668,11 +753,8 @@ saveNicknameBtn.addEventListener("click", () => {
   if (!val) { nicknameInput.focus(); return; }
   saveNickname(val);
   updateHeaderNickname();
-
-  // 저장 후 타이틀도 갱신
   const profileTitle = document.querySelector("#profileView .view-title");
   if (profileTitle) profileTitle.childNodes[0].textContent = "내 프로필";
-
   nicknameSavedMsg.hidden = false;
   setTimeout(() => { nicknameSavedMsg.hidden = true; }, 2000);
 });
@@ -688,7 +770,7 @@ document.getElementById("profileBtn").addEventListener("click", openProfile);
 
 document.getElementById("homeBtn").addEventListener("click", () => {
   showView("list");
-  renderList();
+  renderList(true); // 홈으로 돌아올 때는 서버 재요청
 });
 
 document.getElementById("tabBar").addEventListener("click", (e) => {
@@ -697,12 +779,21 @@ document.getElementById("tabBar").addEventListener("click", (e) => {
   currentTab = tab.dataset.tab;
   document.querySelectorAll("#tabBar .tab").forEach((t) => t.classList.remove("active"));
   tab.classList.add("active");
-  renderList();
+  renderList(false); // 탭 전환은 캐시 사용
 });
 
+/* ---- 검색: 한글 조합 완성 후에만 renderList, 연쇄 호출 방지 ---- */
+let isComposing = false;
+searchInput.addEventListener("compositionstart", () => { isComposing = true; });
+searchInput.addEventListener("compositionend",   () => {
+  isComposing      = false;
+  searchKeyword    = searchInput.value.trim();
+  renderList(false);
+});
 searchInput.addEventListener("input", () => {
+  if (isComposing) return;        // 한글 조합 중이면 무시
   searchKeyword = searchInput.value.trim();
-  renderList();
+  renderList(false);
 });
 
 document.querySelectorAll('[data-action="back-to-list"]').forEach((btn) => {
@@ -712,36 +803,38 @@ document.querySelectorAll('[data-action="back-to-list"]').forEach((btn) => {
 /* ===========================================================
  * 초기 실행
  * =========================================================== */
-
-// 온보딩 배너
 const ONBOARDING_KEY     = "campus-market-onboarding-dismissed";
 const onboardingBanner   = document.getElementById("onboardingBanner");
 const onboardingCloseBtn = document.getElementById("onboardingCloseBtn");
 
-if (localStorage.getItem(ONBOARDING_KEY)) {
-  onboardingBanner.hidden = true;
-}
+if (localStorage.getItem(ONBOARDING_KEY)) onboardingBanner.hidden = true;
 onboardingCloseBtn.addEventListener("click", () => {
   onboardingBanner.hidden = true;
   localStorage.setItem(ONBOARDING_KEY, "1");
 });
 
-// 헤더 닉네임 초기 표시
 updateHeaderNickname();
-
-renderList();
+renderList(true);  // 최초 로딩은 서버 요청
 showView("list");
 
-/* ===========================================================
- * 히어로 검색창 ↔ 헤더 #searchInput 동기화
- * =========================================================== */
+/* ---- 히어로 검색창 동기화 (renderList 직접 호출하지 않음) ---- */
 const heroSearchInput = document.getElementById("heroSearchInput");
 if (heroSearchInput) {
-  heroSearchInput.addEventListener("input", () => {
+  let heroComposing = false;
+  heroSearchInput.addEventListener("compositionstart", () => { heroComposing = true; });
+  heroSearchInput.addEventListener("compositionend",   () => {
+    heroComposing     = false;
     searchInput.value = heroSearchInput.value;
     searchKeyword     = heroSearchInput.value.trim();
-    renderList();
+    renderList(false);
   });
+  heroSearchInput.addEventListener("input", () => {
+    if (heroComposing) return;
+    searchInput.value = heroSearchInput.value;
+    searchKeyword     = heroSearchInput.value.trim();
+    renderList(false);
+  });
+  // 헤더 → 히어로 (다른 화면에서 돌아왔을 때 동기화)
   searchInput.addEventListener("input", () => {
     heroSearchInput.value = searchInput.value;
   });
