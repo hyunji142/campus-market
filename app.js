@@ -155,6 +155,23 @@ function filterProducts(all) {
   return list.filter(matchesSearch);
 }
 
+/** 카테고리 이모지 매핑 */
+const CATEGORY_EMOJI = { "교재": "📚", "자취용품": "🏠" };
+
+/** 배지 HTML 생성 (값이 없으면 빈 문자열) */
+function buildBadgesHtml(product) {
+  const badges = [];
+  if (product.category) {
+    const emoji = CATEGORY_EMOJI[product.category] ?? "";
+    badges.push(`<span class="badge badge-category">${emoji} ${escapeHtml(product.category)}</span>`);
+  }
+  if (product.condition) {
+    badges.push(`<span class="badge badge-condition">${escapeHtml(product.condition)}</span>`);
+  }
+  if (!badges.length) return "";
+  return `<div class="card-badges">${badges.join("")}</div>`;
+}
+
 function createCard(product) {
   const card = document.createElement("div");
   card.className = "product-card";
@@ -164,6 +181,7 @@ function createCard(product) {
   const fav = isFavorite(product.id);
   const courseLine = product.course
     ? `<div class="card-subject">${escapeHtml(product.course)}</div>` : "";
+  const badgesHtml = buildBadgesHtml(product);
 
   card.innerHTML = `
     <div class="card-image">
@@ -172,6 +190,7 @@ function createCard(product) {
               aria-label="찜하기" aria-pressed="${fav}">${fav ? "♥" : "♡"}</button>
     </div>
     <div class="card-body">
+      ${badgesHtml}
       <div class="card-title">${escapeHtml(product.title)}</div>
       ${courseLine}
       <div class="card-price">${formatPrice(product.price)}</div>
@@ -210,10 +229,12 @@ async function renderList() {
     subjectGroups.hidden = true;
     productGrid.innerHTML =
       `<p class="empty-msg" style="color:var(--color-danger,#c0392b)">목록을 불러오지 못했습니다.<br>${escapeHtml(err.message)}</p>`;
+    updateCountBadge(0);
     return;
   }
 
   const list = filterProducts(all);
+  updateCountBadge(list.length);
 
   if (currentTab === "과목별") {
     productGrid.hidden = true;
@@ -234,6 +255,19 @@ async function renderList() {
   }
 
   list.forEach((p) => productGrid.appendChild(createCard(p)));
+}
+
+/** 목록 제목 옆 개수 뱃지 업데이트 */
+function updateCountBadge(count) {
+  const title = document.querySelector("#listView .view-title");
+  if (!title) return;
+  // 기존 뱃지 제거
+  const existing = title.querySelector(".count-badge");
+  if (existing) existing.remove();
+  const badge = document.createElement("span");
+  badge.className = "count-badge";
+  badge.textContent = `(${count}개)`;
+  title.appendChild(badge);
 }
 
 function renderSubjectGroups(books) {
@@ -450,5 +484,20 @@ document.querySelectorAll('[data-action="back-to-list"]').forEach((btn) => {
 /* ===========================================================
  * 초기 실행
  * =========================================================== */
+
+// 온보딩 배너
+const ONBOARDING_KEY = "campus-market-onboarding-dismissed";
+const onboardingBanner = document.getElementById("onboardingBanner");
+const onboardingCloseBtn = document.getElementById("onboardingCloseBtn");
+
+if (localStorage.getItem(ONBOARDING_KEY)) {
+  onboardingBanner.hidden = true;
+}
+
+onboardingCloseBtn.addEventListener("click", () => {
+  onboardingBanner.hidden = true;
+  localStorage.setItem(ONBOARDING_KEY, "1");
+});
+
 renderList();
 showView("list");

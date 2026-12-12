@@ -21,6 +21,13 @@
   <main class="app-main">
     <!-- 화면 1: 상품 목록 -->
     <section id="listView" class="view">
+      <!-- 처음 온 사람용 안내 배너 -->
+      <div id="onboardingBanner" class="onboarding-banner">
+        <p class="onboarding-text">
+          👋 처음 오셨나요? <strong>[+ 상품 등록]</strong>으로 사진과 함께 물건을 올리고, 카드를 눌러 상세 정보를 확인해 보세요. 로그인 없이 바로 쓸 수 있어요.
+        </p>
+        <button type="button" class="onboarding-close" id="onboardingCloseBtn" aria-label="안내 닫기">✕</button>
+      </div>
       <div class="view-bar">
         <h2 class="view-title">상품 목록</h2>
         <button type="button" class="btn btn-primary" id="goToFormBtn">+ 상품 등록</button>

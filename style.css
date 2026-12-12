@@ -201,6 +201,9 @@ body {
   font: inherit;
   color: inherit;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+  /* 카드 높이 통일: 세로 flex로 card-body가 남은 공간 채움 */
+  display: flex;
+  flex-direction: column;
 }
 
 .product-card:hover {
@@ -290,6 +293,10 @@ body {
 
 .card-body {
   padding: 14px 16px 16px;
+  /* 카드 높이 통일: 사진 아래 공간을 채우고, 가격을 맨 아래 고정 */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 이미지 폴백 박스 (사진 없음 / 로드 실패) */
@@ -330,6 +337,8 @@ body {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--color-text);
+  margin-top: auto; /* 가격을 카드 맨 아래에 고정 */
+  padding-top: 8px;
 }
 
 .empty-msg {
@@ -545,4 +554,88 @@ body {
 }
 .detail-desc-empty {
   color: #888;             /* 설명 없을 때 회색 */
+}
+
+/* ===== 카드 배지 ===== */
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge-category {
+  background: var(--color-tag);
+  color: var(--color-tag-text);
+}
+
+.badge-condition {
+  background: #f0faf3;
+  color: #2d7d4e;
+}
+
+/* ===== 목록 타이틀 개수 뱃지 ===== */
+.count-badge {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--color-text-sub);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* ===== 온보딩 안내 배너 ===== */
+.onboarding-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #eef4ff;
+  border: 1px solid #c5d9ff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.onboarding-text {
+  flex: 1;
+  font-size: 0.88rem;
+  color: #1e3a6e;
+  line-height: 1.55;
+}
+
+.onboarding-text strong {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.onboarding-close {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  font-size: 0.95rem;
+  color: #6b8ec9;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  margin-top: 1px;
+  transition: color 0.12s ease;
+}
+
+.onboarding-close:hover {
+  color: var(--color-primary);
+}
+
+@media (max-width: 400px) {
+  .onboarding-text {
+    font-size: 0.82rem;
+  }
 }
