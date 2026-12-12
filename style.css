@@ -398,18 +398,16 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--color-border-light);
-  color: var(--color-text-hint);
+  background: linear-gradient(160deg, #e9ecf1 0%, #f3f4f6 100%);
+  border-radius: inherit;
 }
-.img-fallback span {
-  font-size: 2rem;
-  line-height: 1;
-  opacity: 0.5;
-}
+.img-fallback span { display: none; } /* 구형 이모지 span 숨김 */
+.img-fallback svg  { opacity: 0.7; }
 .img-fallback-label {
-  font-size: 0.75rem;
-  color: var(--color-text-hint);
-  letter-spacing: 0.2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #9aa3b2;
+  letter-spacing: 0.1px;
 }
 
 /* 찜 버튼 */
@@ -696,7 +694,7 @@ body {
   object-fit: contain;
   display: block;
 }
-.detail-image .img-fallback span { font-size: 4rem; }
+.detail-image .img-fallback svg { opacity: 0.6; width: 48px; height: 48px; }
 
 .detail-title {
   font-size: 1.5rem;
@@ -999,14 +997,15 @@ body {
 
 /* 컨테이너 */
 .ev-timetable {
-  --ev-col: 5;                   /* 요일 수 */
-  --ev-time-w: 28px;             /* 시간 레이블 열 너비 */
-  --ev-half-h: 20px;             /* 30분 셀 높이 */
-  --ev-cell-gap: 1px;            /* 셀 간격 */
-  --ev-free-color: #bfdbfe;      /* 내 공강 — 파스텔 파란 */
-  --ev-seller-color: #bfdbfe;    /* 판매자 공강 — 같은 파스텔 파란 */
-  --ev-overlap-color: #16a34a;   /* 겹치는 공강 — 진한 초록 */
-  --ev-overlap-text: #fff;
+  --ev-col: 5;
+  --ev-time-w: 28px;
+  --ev-half-h: 20px;
+  --ev-cell-gap: 1px;
+  --ev-free-color:    #EEE8FF;   /* 내 공강 — 연보라 */
+  --ev-seller-color:  #E3EDFF;   /* 판매자 공강 — 연파랑 */
+  --ev-overlap-color: #3B6EF5;   /* 거래 가능 — 파란 */
+  --ev-overlap-text:  #fff;
+  --ev-border-color:  #EEF0F4;   /* 칸 선 */
 
   display: flex;
   flex-direction: column;
@@ -1024,23 +1023,23 @@ body {
   display: grid;
   grid-template-columns: var(--ev-time-w) repeat(var(--ev-col), 1fr);
   background: var(--color-border-light);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--ev-border-color, var(--color-border));
 }
-.ev-header .ev-time-col { border-right: 1px solid var(--color-border); }
+.ev-header .ev-time-col { border-right: 1px solid var(--ev-border-color, var(--color-border)); }
 .ev-day-cell {
   text-align: center;
   padding: 5px 2px;
   font-weight: 700;
   color: var(--color-text-sub);
   font-size: 0.75rem;
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--ev-border-color, var(--color-border));
 }
 
 /* 시간 행 */
 .ev-row {
   display: grid;
   grid-template-columns: var(--ev-time-w) repeat(var(--ev-col), 1fr);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--ev-border-color, var(--color-border));
 }
 .ev-row:last-child { border-bottom: none; }
 
@@ -1050,14 +1049,14 @@ body {
   align-items: flex-start;
   justify-content: flex-end;
   padding-right: 4px;
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--ev-border-color, var(--color-border));
   min-width: var(--ev-time-w);
 }
 .ev-time-label {
   font-size: 0.65rem;
   color: var(--color-text-hint);
   line-height: 1;
-  margin-top: -6px;   /* 행 위쪽 선에 맞춰 올림 */
+  margin-top: -6px;
   display: block;
 }
 
@@ -1065,7 +1064,7 @@ body {
 .ev-day-col {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--ev-border-color, var(--color-border));
 }
 
 /* 30분 셀 */
@@ -1075,42 +1074,46 @@ body {
   position: relative;
   transition: background 0.08s;
 }
-/* 위/아래 반셀 구분 점선 */
 .ev-half-bottom {
-  border-top: 1px dashed rgba(0,0,0,.08);
+  border-top: 1px dashed rgba(0,0,0,.06);
 }
 .ev-half:hover:not(.ev-mine):not(.ev-seller):not(.ev-overlap) {
-  background: #f0f9ff;
+  background: #f0f4ff;
 }
 
-/* 내 공강 선택 색 */
-.ev-half.ev-mine     { background: var(--ev-free-color); }
-/* 판매자 공강 색 */
-.ev-half.ev-seller   { background: var(--ev-seller-color); }
-/* 겹치는 공강 색 */
-.ev-half.ev-overlap  { background: var(--ev-overlap-color); }
+/* 색상 */
+.ev-half.ev-mine    { background: var(--ev-free-color); }
+.ev-half.ev-seller  { background: var(--ev-seller-color); }
+.ev-half.ev-overlap { background: var(--ev-overlap-color); }
 
-/* 연속 블록 맨 위 셀에 "공강" 텍스트 */
-.ev-half.ev-block-top::before,
-.ev-half.ev-block-single::before {
-  content: attr(data-free-label);
+/* 연속 블록 둥근 처리 */
+.ev-half.ev-block-top  { border-radius: 4px 4px 0 0; }
+.ev-half.ev-block-bot  { border-radius: 0 0 4px 4px; }
+.ev-half.ev-block-single { border-radius: 4px; }
+.ev-half.ev-block-top,
+.ev-half.ev-block-mid  { border-bottom: none; }
+
+/* overlap 블록 위에만 "거래 가능" 텍스트 (30분 초과 블록에만) */
+.ev-half.ev-overlap.ev-block-top::before {
+  content: "거래 가능";
   position: absolute;
-  top: 1px;
-  left: 0;
-  right: 0;
+  top: 2px;
+  left: 0; right: 0;
   text-align: center;
-  font-size: 0.6rem;
+  font-size: 0.55rem;
   font-weight: 700;
-  color: #1d4ed8;
+  color: #fff;
   pointer-events: none;
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
 }
+/* 단독 30분 블록은 텍스트 없이 색만 */
+.ev-half.ev-overlap.ev-block-single::before { content: none; }
 
-/* 연속 블록 경계 — 위쪽 블록 맨 아래와 아래쪽 블록 맨 위 사이 구분선 제거 */
-.ev-half.ev-block-top,
-.ev-half.ev-block-mid { border-bottom: none; }
+/* 프로필 편집 모드 — 선택 블록 "공강" 텍스트 없음 (::before 미사용) */
+.ev-half.ev-mine.ev-block-top::before,
+.ev-half.ev-mine.ev-block-single::before { content: none; }
 
 /* 읽기 전용 (상세 화면) 소형 버전 */
 .ev-timetable-sm {
@@ -1189,4 +1192,46 @@ body {
   font-size: 0.8rem;
   color: var(--color-text-hint);
   line-height: 1.55;
+}
+
+/* ===== 공강 매칭 범례 ===== */
+.ft-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.72rem;
+  color: var(--color-text-sub);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.ft-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.ft-legend-seller  { background: #E3EDFF; border: 1px solid #c5d9ff; }
+.ft-legend-mine    { background: #EEE8FF; border: 1px solid #d4c8ff; }
+.ft-legend-overlap { background: #3B6EF5; }
+
+/* ===== "전체 보기" 토글 버튼 ===== */
+.ft-rest { color: var(--color-text-hint); }
+.ft-toggle-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 2px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ft-all {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--color-text-sub);
+  line-height: 1.6;
 }

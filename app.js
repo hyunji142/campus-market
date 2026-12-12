@@ -122,7 +122,8 @@ async function uploadImage(file) {
 }
 
 function buildImageHtml(product, cls) {
-  const fallback = `<div class="img-fallback ${cls}"><span>📦</span><span class="img-fallback-label">사진 준비 중</span></div>`;
+  const svgIcon = `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#b0b8c8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
+  const fallback = `<div class="img-fallback ${cls}">${svgIcon}<span class="img-fallback-label">사진 없음</span></div>`;
   if (!product.imageUrl) return fallback;
   const fb = fallback.replace(/"/g, "&quot;");
   return `<img class="${cls}" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.title)}" onerror="this.outerHTML='${fb}'" />`;
@@ -506,10 +507,9 @@ function refreshBlockLabels(container, selSet) {
       if (!blockEls.length) return;
       if (blockEls.length === 1) {
         blockEls[0].classList.add("ev-block-single");
-        blockEls[0].dataset.freeLabel = "공강";
+        // 프로필(편집) 모드에서는 "공강" 레이블 없음
       } else {
         blockEls[0].classList.add("ev-block-top");
-        blockEls[0].dataset.freeLabel = "공강";
         for (let i = 1; i < blockEls.length - 1; i++) blockEls[i].classList.add("ev-block-mid");
         blockEls[blockEls.length - 1].classList.add("ev-block-bot");
       }
@@ -531,6 +531,18 @@ function refreshBlockLabels(container, selSet) {
   });
 }
 
+/** flush 내부 — data-free-label은 상세(읽기전용)에서만 사용하므로 편집 모드에서는 설정 안 함 */
+function flushBlockNoLabel(blockEls) {
+  if (!blockEls.length) return;
+  if (blockEls.length === 1) {
+    blockEls[0].classList.add("ev-block-single");
+  } else {
+    blockEls[0].classList.add("ev-block-top");
+    for (let i = 1; i < blockEls.length - 1; i++) blockEls[i].classList.add("ev-block-mid");
+    blockEls[blockEls.length - 1].classList.add("ev-block-bot");
+  }
+}
+
 /* ===========================================================
  * 화면 3 — 상품 상세
  * =========================================================== */
@@ -547,26 +559,70 @@ function buildFreeTimeMatchSection(product) {
     </div>`;
   }
 
-  const overlap    = sellerTimes.filter((t) => myTimes.includes(t));
-  const overlapStr = formatFreeTimes(overlap);
-  const sellerStr  = formatFreeTimes(sellerTimes);
-  const place      = product.place ?? "";
+  const overlap = sellerTimes.filter((t) => myTimes.includes(t));
+  const place   = product.place ?? "";
 
-  // 겹치는 시간 + 장소 한 줄
-  let meetHtml = "";
-  if (overlap.length && place) {
-    meetHtml = `<p class="free-time-meet">📍 ${escapeHtml(overlapStr)}에 <strong>${escapeHtml(place)}</strong>에서 만나면 좋아요!</p>`;
+  // 겹치는 시간 구간 목록 (정렬된 배열)
+  function getSegments(slots) {
+    const map = new Map();
+    slots.filter(isValidTimeSlot).forEach((s) => {
+      const [day, time] = s.split("-");
+      if (!map.has(day)) map.set(day, []);
+      map.get(day).push(timeToMin(time));
+    });
+    const segs = [];
+    DAYS.filter((d) => map.has(d)).forEach((day) => {
+      const mins = [...new Set(map.get(day))].sort((a, b) => a - b);
+      let start = mins[0], prev = mins[0];
+      for (let i = 1; i < mins.length; i++) {
+        if (mins[i] === prev + 30) { prev = mins[i]; }
+        else { segs.push({ day, start, end: prev + 30 }); start = prev = mins[i]; }
+      }
+      segs.push({ day, start, end: prev + 30 });
+    });
+    return segs;
   }
 
-  const matchHtml = overlap.length
-    ? `<div class="free-time-match">🤝 같이 비는 시간: <strong>${escapeHtml(overlapStr)}</strong></div>${meetHtml}`
-    : `<div class="free-time-no-match">겹치는 공강이 없어요. 연락해서 시간을 정해 보세요.</div>`;
+  // 범례 + 표
+  const legendHtml = `<div class="ft-legend">
+    <span class="ft-legend-dot ft-legend-seller"></span>판매자 공강
+    <span class="ft-legend-dot ft-legend-mine"></span>내 공강
+    <span class="ft-legend-dot ft-legend-overlap"></span>거래 가능
+  </div>`;
+
+  // 요약 (겹치는 구간 상위 3개 + 접기/펼치기)
+  let summaryHtml = "";
+  if (overlap.length) {
+    const segs = getSegments(overlap).sort((a, b) => (b.end - b.start) - (a.end - a.start));
+    const top3 = segs.slice(0, 3).map((s) =>
+      `${s.day} ${minToTime(s.start)}~${minToTime(s.end)}`
+    );
+    const restCount = segs.length - top3.length;
+    const restStr   = restCount > 0
+      ? ` <span class="ft-rest">외 ${restCount}개</span> <button type="button" class="ft-toggle-btn" id="ftToggleBtn">전체 보기</button>`
+      : "";
+    const allStr = segs.map((s) => `${s.day} ${minToTime(s.start)}~${minToTime(s.end)}`).join(", ");
+
+    // 장소 한 줄
+    const meetHtml = place
+      ? `<p class="free-time-meet">📍 ${escapeHtml(top3[0])}에 <strong>${escapeHtml(place)}</strong>에서 만나면 좋아요!</p>`
+      : "";
+
+    summaryHtml = `
+      <div class="free-time-match">
+        🤝 거래 가능: <strong>${top3.join(", ")}</strong>${restStr}
+        <div class="ft-all" id="ftAll" hidden>${escapeHtml(allStr)}</div>
+      </div>
+      ${meetHtml}`;
+  } else {
+    summaryHtml = `<div class="free-time-no-match">겹치는 공강이 없어요. 연락해서 시간을 정해 보세요.</div>`;
+  }
 
   return `<div class="free-time-block">
     <h4 class="free-time-title">🕐 공강 매칭</h4>
-    <p class="free-time-seller">판매자 공강: <span>${escapeHtml(sellerStr)}</span></p>
+    ${legendHtml}
     <div class="ev-timetable ev-timetable-sm" id="detailTimetable"></div>
-    ${matchHtml}
+    ${summaryHtml}
   </div>`;
 }
 
@@ -619,6 +675,17 @@ async function showDetail(id) {
     if (sellerTimes.length) {
       buildEvTimetable(detailTt, [], sellerTimes, overlap, true);
     }
+  }
+
+  // "전체 보기" 토글
+  const ftToggleBtn = document.getElementById("ftToggleBtn");
+  const ftAll       = document.getElementById("ftAll");
+  if (ftToggleBtn && ftAll) {
+    ftToggleBtn.addEventListener("click", () => {
+      const expanded = !ftAll.hidden;
+      ftAll.hidden        = expanded;
+      ftToggleBtn.textContent = expanded ? "전체 보기" : "접기";
+    });
   }
 
   document.getElementById("detailFavBtn").addEventListener("click", () => {
