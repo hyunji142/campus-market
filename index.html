@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>campus-market</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,16 +14,30 @@
       <h1 class="app-title" id="homeBtn">campus-market</h1>
       <p class="app-subtitle">대학생 교재 · 자취용품 중고거래</p>
     </div>
-    <div class="header-search">
+    <!-- 헤더 검색창: 목록 외 화면(등록·상세·프로필)에서만 표시 -->
+    <div class="header-search" id="headerSearch">
       <input type="search" id="searchInput" class="search-input"
              placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
     </div>
+    <button type="button" class="btn btn-primary btn-header-register" id="goToFormBtn">+ 상품 등록</button>
     <button type="button" class="btn-profile" id="profileBtn" aria-label="내 프로필">👤</button>
   </header>
 
   <main class="app-main">
     <!-- 화면 1: 상품 목록 -->
     <section id="listView" class="view">
+
+      <!-- ② 히어로 영역 -->
+      <div class="hero" id="heroArea">
+        <h2 class="hero-title">우리 학교 교재와 자취용품,<br><em>믿고 거래하는 캠퍼스 마켓</em></h2>
+        <p class="hero-desc">다 쓴 전공 교재는 필요한 후배에게, 필요한 물건은 합리적인 가격에.</p>
+        <div class="hero-search-wrap">
+          <!-- 히어로 검색창은 #searchInput과 값을 공유 (app.js 미변경) -->
+          <input type="search" id="heroSearchInput" class="search-input"
+                 placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
+        </div>
+      </div>
+
       <!-- 처음 온 사람용 안내 배너 -->
       <div id="onboardingBanner" class="onboarding-banner">
         <p class="onboarding-text">
@@ -29,9 +45,10 @@
         </p>
         <button type="button" class="onboarding-close" id="onboardingCloseBtn" aria-label="안내 닫기">✕</button>
       </div>
+
       <div class="view-bar">
         <h2 class="view-title">상품 목록</h2>
-        <button type="button" class="btn btn-primary" id="goToFormBtn">+ 상품 등록</button>
+        <button type="button" class="btn btn-primary" id="goToFormBtn2">+ 상품 등록</button>
       </div>
       <div class="tab-bar" id="tabBar">
         <button type="button" class="tab active" data-tab="전체">전체</button>

@@ -124,7 +124,7 @@ async function uploadImage(file) {
 }
 
 function buildImageHtml(product, cls) {
-  const fallback = `<div class="img-fallback ${cls}"><span>📦</span></div>`;
+  const fallback = `<div class="img-fallback ${cls}"><span>📦</span><span class="img-fallback-label">사진 준비 중</span></div>`;
   if (!product.imageUrl) return fallback;
   const fb = fallback.replace(/"/g, "&quot;");
   return `<img class="${cls}" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.title)}" onerror="this.outerHTML='${fb}'" />`;
@@ -597,6 +597,10 @@ saveNicknameBtn.addEventListener("click", () => {
  * 이벤트 바인딩
  * =========================================================== */
 document.getElementById("goToFormBtn").addEventListener("click", openForm);
+// 목록 뷰 내 등록 버튼 (view-bar)
+const goToFormBtn2 = document.getElementById("goToFormBtn2");
+if (goToFormBtn2) goToFormBtn2.addEventListener("click", openForm);
+
 document.getElementById("profileBtn").addEventListener("click", openProfile);
 
 document.getElementById("homeBtn").addEventListener("click", () => {
@@ -647,3 +651,21 @@ if (!loadNickname() && !localStorage.getItem(ONBOARDING_KEY)) {
 
 renderList();
 showView("list");
+
+/* ===========================================================
+ * 히어로 검색창 ↔ 헤더 #searchInput 동기화
+ * =========================================================== */
+const heroSearchInput = document.getElementById("heroSearchInput");
+if (heroSearchInput) {
+  // 히어로 → 헤더(실제 동작)
+  heroSearchInput.addEventListener("input", () => {
+    searchInput.value = heroSearchInput.value;
+    searchKeyword = heroSearchInput.value.trim();
+    renderList();
+  });
+  // 헤더 → 히어로 (다른 화면에서 돌아왔을 때 동기화)
+  searchInput.addEventListener("input", () => {
+    heroSearchInput.value = searchInput.value;
+  });
+}
+
