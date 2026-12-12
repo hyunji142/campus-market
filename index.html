@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>캠퍼스마켓</title>
+  <title>campus-market</title>
 
-  <!-- Favicon: 마스코트 SVG -->
+  <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='8' y='10' width='20' height='24' rx='3' fill='%238FB2FF'/%3E%3Crect x='8' y='10' width='4' height='24' rx='2' fill='%235B7FE8'/%3E%3Ccircle cx='17' cy='20' r='2' fill='%235B7FE8'/%3E%3Ccircle cx='24' cy='20' r='2' fill='%235B7FE8'/%3E%3Cpath d='M15 25 Q20.5 28.5 26 25' stroke='%235B7FE8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='14' cy='22' r='2.5' fill='%23FFB8D0' opacity='.6'/%3E%3Ccircle cx='27' cy='22' r='2.5' fill='%23FFB8D0' opacity='.6'/%3E%3Cpath d='M19.5 9 L20.5 7 L21.5 9 L20.5 8.2Z' fill='%23FFB8D0'/%3E%3C/svg%3E" />
 
   <!-- Pretendard CDN -->
@@ -14,63 +14,42 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ===== 움직이는 배경 레이어 ===== -->
+
+  <!-- ===== 배경 레이어 ===== -->
   <div class="bg-fx" aria-hidden="true">
-    <!-- 블롭 3개 (히어로용 큰 흐릿한 도형) -->
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
     <div class="blob blob-3"></div>
-    <!-- 떠다니는 도형 12개 -->
-    <svg class="fx-shape fx-s1" viewBox="0 0 1 1"><circle cx=".5" cy=".5" r=".5" fill="#8FB2FF"/></svg>
-    <svg class="fx-shape fx-s2" viewBox="0 0 20 20"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.4l-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z" fill="#FFB8D0"/></svg>
-    <svg class="fx-shape fx-s3" viewBox="0 0 20 18"><path d="M10 16s-8-5.1-8-10a5 5 0 0110 0 5 5 0 0110 0c0 4.9-8 10-8 10z" fill="#FFB8D0"/></svg>
-    <svg class="fx-shape fx-s4" viewBox="0 0 1 1"><circle cx=".5" cy=".5" r=".5" fill="#A8E6CF"/></svg>
-    <svg class="fx-shape fx-s5" viewBox="0 0 20 24"><rect x="2" y="2" width="12" height="20" rx="2" fill="#FFE9A8"/><rect x="2" y="2" width="3" height="20" rx="1.5" fill="#F5C842" opacity=".6"/></svg>
-    <svg class="fx-shape fx-s6" viewBox="0 0 20 20"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.4l-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z" fill="#D4C5F9"/></svg>
-    <svg class="fx-shape fx-s7" viewBox="0 0 1 1"><circle cx=".5" cy=".5" r=".5" fill="#FFE9A8"/></svg>
-    <svg class="fx-shape fx-s8" viewBox="0 0 20 18"><path d="M10 16s-8-5.1-8-10a5 5 0 0110 0 5 5 0 0110 0c0 4.9-8 10-8 10z" fill="#A8E6CF"/></svg>
-    <svg class="fx-shape fx-s9" viewBox="0 0 20 24"><rect x="2" y="2" width="12" height="20" rx="2" fill="#8FB2FF"/><rect x="2" y="2" width="3" height="20" rx="1.5" fill="#5B7FE8" opacity=".6"/></svg>
-    <svg class="fx-shape fx-s10" viewBox="0 0 1 1"><circle cx=".5" cy=".5" r=".5" fill="#D4C5F9"/></svg>
-    <svg class="fx-shape fx-s11" viewBox="0 0 20 20"><path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.4l-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z" fill="#8FB2FF"/></svg>
-    <svg class="fx-shape fx-s12" viewBox="0 0 20 18"><path d="M10 16s-8-5.1-8-10a5 5 0 0110 0 5 5 0 0110 0c0 4.9-8 10-8 10z" fill="#FFB8D0"/></svg>
-    <!-- 눈송이 20개 -->
+    <div class="blob blob-4"></div>
     <div class="snow-wrap" id="snowWrap"></div>
   </div>
 
   <!-- ===== 헤더 ===== -->
   <header class="app-header">
     <div class="header-brand">
-      <a role="button" class="logo-link" id="homeBtn" aria-label="캠퍼스마켓 홈" style="cursor:pointer">
-        <!-- 마스코트 SVG -->
+      <!-- [1] 로고 영어로: 큰 글씨 campus-market, 아래 한국어 설명 -->
+      <a role="button" class="logo-link" id="homeBtn" aria-label="campus-market 홈" style="cursor:pointer">
         <svg class="logo-mascot" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
-          <!-- 책 몸통 -->
           <rect x="8" y="10" width="20" height="24" rx="3" fill="#8FB2FF"/>
-          <!-- 책 등(spine) -->
-          <rect x="8" y="10" width="4" height="24" rx="2" fill="#5B7FE8"/>
-          <!-- 눈 -->
+          <rect x="8" y="10" width="4"  height="24" rx="2" fill="#5B7FE8"/>
           <circle cx="17" cy="21" r="1.8" fill="#5B7FE8"/>
           <circle cx="24" cy="21" r="1.8" fill="#5B7FE8"/>
-          <!-- 웃는 입 -->
           <path d="M15 26 Q20.5 29.5 26 26" stroke="#5B7FE8" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <!-- 볼 -->
           <circle cx="13.5" cy="23.5" r="2.2" fill="#FFB8D0" opacity=".65"/>
           <circle cx="27.5" cy="23.5" r="2.2" fill="#FFB8D0" opacity=".65"/>
-          <!-- 하트 -->
           <path d="M19.5 9.5 Q20 7.5 20.5 8 Q21 7 21.5 9.5 Q20.5 10.5 19.5 9.5Z" fill="#FFB8D0"/>
         </svg>
         <div class="logo-text-wrap">
-          <span class="logo-ko">캠퍼스마켓</span>
-          <span class="logo-en">campus-market</span>
+          <span class="logo-ko">campus-market</span>
+          <span class="logo-en">국민대 교재 · 자취용품 중고거래</span>
         </div>
       </a>
-      <!-- 국민대 배지: 기존 class 유지 -->
       <span class="kmu-badge">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         국민대
       </span>
     </div>
 
-    <!-- 헤더 검색창 (기존 id/class 유지) -->
     <div class="header-search" id="headerSearch">
       <input type="search" id="searchInput" class="search-input"
              placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
@@ -92,18 +71,14 @@
   <!-- ===== 본문 ===== -->
   <main class="app-main">
 
-    <!-- ============================================================
-         화면 1: 상품 목록
-    ============================================================ -->
+    <!-- 화면 1: 상품 목록 -->
     <section id="listView" class="view">
 
-      <!-- 히어로 (기존 id/class 유지) -->
-      <div class="hero" id="heroArea">
+      <!-- 히어로 -->
+      <div class="hero anim-fadeup" id="heroArea">
         <p class="hero-eyebrow">국민대 학생 전용 중고거래</p>
-        <h2 class="hero-title">교재도 자취용품도,<br><em>공강 시간에 교내에서 거래해요</em></h2>
+        <h2 class="hero-title">교재도 자취용품도,<br><em class="hero-title-em">공강 시간에 교내에서 거래해요</em></h2>
         <p class="hero-desc">다 쓴 전공 교재는 후배에게, 필요한 물건은 합리적인 가격에.</p>
-
-        <!-- 이용 방법 3칸 -->
         <div class="how-grid">
           <div class="how-item">
             <div class="how-icon how-icon-blue">
@@ -119,60 +94,80 @@
           </div>
           <div class="how-item">
             <div class="how-icon how-icon-mint">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </div>
             <span class="how-label">공강 매칭</span>
           </div>
         </div>
-
         <div class="hero-search-wrap">
           <input type="search" id="heroSearchInput" class="search-input"
                  placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
         </div>
       </div>
 
-      <!-- 온보딩 배너 (기존 id/class 유지) -->
-      <div id="onboardingBanner" class="onboarding-banner">
-        <div class="onboarding-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        </div>
-        <p class="onboarding-text">
-          국민대 학생끼리, 공강 시간에 학교 안에서 거래해요. <strong>[+ 상품 등록]</strong>으로 물건을 올리고, 카드를 눌러 판매자와 같이 비는 시간을 확인해 보세요.
-        </p>
-        <button type="button" class="onboarding-close" id="onboardingCloseBtn" aria-label="안내 닫기">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
       <!-- 내 수업 교재 추천 배너 (기존 id 유지) -->
-      <div id="myCourseBanner" class="my-course-banner" hidden></div>
+      <div id="myCourseBanner" class="my-course-banner anim-fadeup anim-delay-1" hidden></div>
 
-      <!-- 카테고리 바로가기 타일 -->
-      <div class="cat-tiles">
+      <!-- [2] 큰 카드 6개 (탭 기능 통합) -->
+      <div class="cat-tiles anim-fadeup anim-delay-2" id="catTiles">
+        <!-- 전체: 격자 선 아이콘 -->
+        <button type="button" class="cat-tile cat-tile-all is-active" data-tab="전체">
+          <div class="cat-tile-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </div>
+          <span class="cat-tile-name">전체</span>
+        </button>
+        <!-- 교재 -->
         <button type="button" class="cat-tile cat-tile-blue" data-tab="교재">
           <div class="cat-tile-icon">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
           </div>
           <span class="cat-tile-name">교재</span>
         </button>
+        <!-- 자취용품 -->
         <button type="button" class="cat-tile cat-tile-mint" data-tab="자취용품">
           <div class="cat-tile-icon">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </div>
           <span class="cat-tile-name">자취용품</span>
         </button>
+        <!-- 찜 목록 -->
         <button type="button" class="cat-tile cat-tile-pink" data-tab="찜목록">
           <div class="cat-tile-icon">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
           </div>
           <span class="cat-tile-name">찜 목록</span>
         </button>
+        <!-- 과목별 교재 -->
         <button type="button" class="cat-tile cat-tile-butter" data-tab="과목별">
           <div class="cat-tile-icon">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           </div>
           <span class="cat-tile-name">과목별 교재</span>
         </button>
+        <!-- 지금 거래 가능: 깜빡이는 초록 점 아이콘 -->
+        <button type="button" class="cat-tile cat-tile-avail" data-tab="지금거래가능">
+          <div class="cat-tile-icon">
+            <span class="avail-pulse-wrap" aria-hidden="true">
+              <span class="avail-pulse-ring"></span>
+              <span class="avail-pulse-dot"></span>
+            </span>
+          </div>
+          <span class="cat-tile-name">지금 거래 가능</span>
+        </button>
+      </div>
+
+      <!-- 숨겨진 탭바 (JS 기능 코드 그대로 연결용, 화면에 표시 안 함) -->
+      <div class="tab-bar sr-only" id="tabBar" aria-hidden="true">
+        <button type="button" class="tab active" data-tab="전체">전체</button>
+        <button type="button" class="tab" data-tab="교재">교재</button>
+        <button type="button" class="tab" data-tab="자취용품">자취용품</button>
+        <button type="button" class="tab" data-tab="찜목록">찜 목록</button>
+        <button type="button" class="tab" data-tab="과목별">과목별 교재</button>
+        <button type="button" class="tab tab-avail" data-tab="지금거래가능">지금 거래 가능</button>
       </div>
 
       <div class="view-bar">
@@ -183,47 +178,27 @@
         </button>
       </div>
 
-      <!-- 탭바 (기존 id/class/data-tab 모두 유지) -->
-      <div class="tab-bar" id="tabBar">
-        <button type="button" class="tab active" data-tab="전체">전체</button>
-        <button type="button" class="tab" data-tab="교재">교재</button>
-        <button type="button" class="tab" data-tab="자취용품">자취용품</button>
-        <button type="button" class="tab" data-tab="찜목록">찜 목록</button>
-        <button type="button" class="tab" data-tab="과목별">과목별 교재</button>
-        <button type="button" class="tab tab-avail" data-tab="지금거래가능">
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#22c55e"/></svg>
-          지금 거래 가능
-        </button>
-      </div>
-
-      <!-- 상품 그리드 (기존 id 유지) -->
       <div id="productGrid" class="product-grid"></div>
       <div id="subjectGroups" class="subject-groups" hidden></div>
       <p id="emptyListMsg" class="empty-msg" hidden>등록된 상품이 없습니다.</p>
     </section>
 
-    <!-- ============================================================
-         화면 2: 상품 등록
-    ============================================================ -->
+    <!-- 화면 2: 상품 등록 -->
     <section id="formView" class="view" hidden>
       <div class="view-bar">
         <h2 class="view-title">상품 등록</h2>
         <button type="button" class="btn btn-ghost" data-action="back-to-list">← 목록으로</button>
       </div>
-
       <p id="formAlert" class="form-alert" hidden></p>
-
       <form id="productForm" class="product-form" novalidate>
         <label class="field">
           <span class="field-label">제목 <em>*</em></span>
           <input type="text" name="title" id="titleInput" placeholder="예: 경제학원론 8판" maxlength="60" />
         </label>
-
         <label class="field">
           <span class="field-label">가격 (원) <em>*</em></span>
           <input type="text" name="price" id="priceInput" inputmode="numeric" placeholder="숫자만 입력" />
         </label>
-
         <label class="field">
           <span class="field-label">카테고리</span>
           <select name="category" id="categoryInput">
@@ -231,7 +206,6 @@
             <option value="자취용품">자취용품</option>
           </select>
         </label>
-
         <div id="bookFields">
           <label class="field">
             <span class="field-label">과목명</span>
@@ -242,7 +216,6 @@
             <input type="text" name="professor" id="professorInput" placeholder="예: 김민수" maxlength="20" />
           </label>
         </div>
-
         <label class="field">
           <span class="field-label">상품 상태</span>
           <select name="condition" id="conditionInput">
@@ -251,7 +224,6 @@
             <option value="사용감 있음">사용감 있음</option>
           </select>
         </label>
-
         <label class="field">
           <span class="field-label">사진</span>
           <input type="file" name="image" id="imageInput" accept="image/*" />
@@ -259,7 +231,6 @@
             <img id="imagePreviewImg" alt="사진 미리보기" />
           </div>
         </label>
-
         <label class="field">
           <span class="field-label">거래 희망 장소</span>
           <select name="place" id="placeInput">
@@ -274,21 +245,17 @@
             <option value="기타 교내">기타 교내</option>
           </select>
         </label>
-
         <label class="field">
           <span class="field-label">설명</span>
           <textarea name="description" id="descriptionInput" rows="4" placeholder="상품에 대한 설명을 적어주세요."></textarea>
         </label>
-
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">등록하기</button>
         </div>
       </form>
     </section>
 
-    <!-- ============================================================
-         화면 3: 상품 상세
-    ============================================================ -->
+    <!-- 화면 3: 상품 상세 -->
     <section id="detailView" class="view" hidden>
       <div class="view-bar">
         <h2 class="view-title">상품 상세</h2>
@@ -297,18 +264,13 @@
       <div id="detailContent" class="detail-content"></div>
     </section>
 
-    <!-- ============================================================
-         화면 4: 프로필
-    ============================================================ -->
+    <!-- 화면 4: 프로필 -->
     <section id="profileView" class="view" hidden>
       <div class="view-bar">
         <h2 class="view-title">내 프로필</h2>
         <button type="button" class="btn btn-ghost" data-action="back-to-list">← 목록으로</button>
       </div>
-
       <p class="demo-notice" hidden>데모 사용자 모드 · 로그인 기능은 준비 중</p>
-
-      <!-- 닉네임 (기존 id 모두 유지) -->
       <div class="profile-card">
         <label class="field">
           <span class="field-label">닉네임</span>
@@ -319,8 +281,6 @@
         </label>
         <p id="nicknameSavedMsg" class="nickname-saved-msg" hidden>저장됐어요!</p>
       </div>
-
-      <!-- 공강 시간표 (기존 id 유지) -->
       <div class="profile-card">
         <h3 class="profile-section-title">내 공강 시간 <span class="profile-section-hint">(거래 가능한 시간을 선택하세요)</span></h3>
         <div class="timetable-wrap">
@@ -328,20 +288,15 @@
         </div>
         <p class="timetable-hint">거래 가능한 시간을 눌러서 선택하세요.</p>
       </div>
-
-      <!-- 내 수강 과목 (기존 id 유지) -->
       <div class="profile-card">
         <h3 class="profile-section-title">내 수강 과목</h3>
         <p class="profile-section-hint" style="margin-bottom:12px;font-size:.84rem">수강 중인 과목을 추가하면 맞는 교재를 목록 상단에서 보여 드려요.</p>
         <div class="course-input-row">
-          <input type="text" id="courseTagInput" class="course-tag-input"
-                 placeholder="과목명 입력 후 Enter" maxlength="40" />
+          <input type="text" id="courseTagInput" class="course-tag-input" placeholder="과목명 입력 후 Enter" maxlength="40" />
           <button type="button" class="btn btn-primary btn-sm" id="addCourseBtn">추가</button>
         </div>
         <div id="courseTagList" class="course-tag-list"></div>
       </div>
-
-      <!-- 내가 올린 상품 (기존 id 유지) -->
       <div class="profile-card">
         <h3 class="profile-section-title">내가 올린 상품</h3>
         <div id="myProductGrid" class="product-grid"></div>
@@ -351,25 +306,43 @@
 
   </main>
 
-  <!-- 토스트 (기존 id 유지) -->
   <div id="toastMsg" class="toast-msg" hidden></div>
 
   <script src="app.js"></script>
   <script>
-    /* =========================================================
-     * 카테고리 타일 → 탭 연결
-     * ========================================================= */
-    document.querySelectorAll('.cat-tile').forEach(tile => {
+  (function () {
+    "use strict";
+
+    /* =====================================================
+     * [2] 큰 카드 → 숨겨진 탭바 연결 + 선택 상태 동기화
+     * ===================================================== */
+    const catTiles  = document.querySelectorAll('.cat-tile');
+    const hiddenTabs = document.querySelectorAll('#tabBar .tab');
+
+    function activateTile(tabValue) {
+      catTiles.forEach(t => t.classList.toggle('is-active', t.dataset.tab === tabValue));
+    }
+
+    catTiles.forEach(tile => {
       tile.addEventListener('click', () => {
-        const tab = document.querySelector(`#tabBar .tab[data-tab="${tile.dataset.tab}"]`);
-        if (tab) tab.click();
-        document.getElementById('tabBar')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        // 숨겨진 탭의 click → 기존 JS(tabBar 이벤트)가 처리
+        const hiddenTab = document.querySelector(`#tabBar .tab[data-tab="${tile.dataset.tab}"]`);
+        if (hiddenTab) hiddenTab.click();
+        activateTile(tile.dataset.tab);
+        // 상품 목록으로 부드럽게 스크롤
+        document.getElementById('productGrid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     });
 
-    /* =========================================================
-     * 눈송이
-     * ========================================================= */
+    // 기존 JS가 탭을 직접 바꿀 때(예: 초기화)도 큰 카드 반영
+    document.getElementById('tabBar')?.addEventListener('click', e => {
+      const tab = e.target.closest('.tab');
+      if (tab) activateTile(tab.dataset.tab);
+    });
+
+    /* =====================================================
+     * [3] 눈송이
+     * ===================================================== */
     const SNOW_ENABLED = true;
     if (SNOW_ENABLED) {
       const wrap = document.getElementById('snowWrap');
@@ -377,7 +350,7 @@
         for (let i = 0; i < 20; i++) {
           const s = document.createElement('div');
           s.className = 'snowflake';
-          const size = 3 + Math.random() * 4; // 3~7px
+          const size = 3 + Math.random() * 4;
           s.style.cssText = [
             `width:${size}px`, `height:${size}px`,
             `left:${Math.random() * 100}%`,
@@ -390,15 +363,55 @@
       }
     }
 
-    /* =========================================================
-     * 탭 숨김 → 애니메이션 일시정지
-     * ========================================================= */
+    /* =====================================================
+     * [3] 탭 숨김 → 배경 애니메이션 일시정지
+     * ===================================================== */
     function setAnimPlay(play) {
-      document.querySelectorAll('.fx-shape,.blob,.snowflake').forEach(el => {
+      document.querySelectorAll('.blob,.snowflake').forEach(el => {
         el.style.animationPlayState = play ? 'running' : 'paused';
       });
     }
     document.addEventListener('visibilitychange', () => setAnimPlay(!document.hidden));
+
+    /* =====================================================
+     * [3] IntersectionObserver: 상품 카드 scroll-in 애니메이션
+     * ===================================================== */
+    const ioOptions = { threshold: 0.12 };
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('card-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, ioOptions);
+
+    // productGrid에 카드가 추가될 때마다 observe
+    const gridObserver = new MutationObserver(() => {
+      document.querySelectorAll('#productGrid .product-card:not(.card-visible):not(.card-io-watched)').forEach((card, i) => {
+        card.classList.add('card-io-watched');
+        card.style.transitionDelay = `${i * 0.05}s`;
+        io.observe(card);
+      });
+    });
+    const pg = document.getElementById('productGrid');
+    if (pg) gridObserver.observe(pg, { childList: true });
+
+    /* =====================================================
+     * [3] 카드 목록 전환 시 fade
+     * ===================================================== */
+    // productGrid의 innerHTML이 바뀌는 시점(JS renderList 직후)에
+    // 카드들에 fade-in 클래스를 붙이는 방식으로 처리.
+    // MutationObserver로 자식 추가를 감지해 처리.
+    const fadeObserver = new MutationObserver(() => {
+      document.querySelectorAll('#productGrid .product-card:not(.card-fadein)').forEach((card, i) => {
+        card.classList.add('card-fadein');
+        card.style.animationDelay = `${i * 0.05}s`;
+      });
+    });
+    if (pg) fadeObserver.observe(pg, { childList: true });
+
+  })();
   </script>
 </body>
 </html>

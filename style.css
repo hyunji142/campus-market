@@ -1025,3 +1025,231 @@ body {
 @media (min-width: 481px) {
   #listView .view-bar .btn-primary { display: none; }
 }
+
+/* =====================================================================
+ * ★ 2025 리뉴얼 추가·덮어쓰기 패치
+ * ===================================================================== */
+
+/* ── [1] 로고 텍스트 교체: 큰 글씨=영문, 작은 글씨=한글 설명 ── */
+.logo-ko {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--blue-deep);
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 0 rgba(143,178,255,.3);
+}
+.logo-en {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .logo-ko { font-size: 17px; }
+  .logo-en { display: none; }
+}
+
+/* ── [2] 배경: 연파랑→연보라 그라데이션 위에 파스텔 블롭 ── */
+body {
+  background: linear-gradient(160deg, #EDF2FF 0%, #F5F0FF 100%);
+  min-height: 100vh;
+}
+
+/* 블롭 4개로 교체 (더 밝고 부드럽게) */
+.blob { opacity: 0.55; filter: blur(72px); }
+.blob-1 { background: #C9D8FF; width: 500px; height: 500px; top: -150px; left: -100px; animation-duration: 20s; }
+.blob-2 { background: #E2D6FF; width: 380px; height: 380px; top:  60px; right: -120px; animation-duration: 25s; animation-delay: -8s;  }
+.blob-3 { background: #FFD9E8; width: 340px; height: 340px; bottom: 15%; left: 20%; animation-duration: 22s; animation-delay: -14s; }
+.blob-4 { background: #D3F5EA; width: 300px; height: 300px; bottom: 5%;  right: 10%; animation-duration: 18s; animation-delay: -5s;  }
+
+/* ── [2] 히어로 제목: 파랑→보라 그라데이션 흐름 애니메이션 ── */
+@keyframes gradientShift {
+  0%   { background-position: 0%   50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0%   50%; }
+}
+
+.hero-title-em {
+  background: linear-gradient(90deg, #3B6EF5, #7C5FD4, #3B6EF5);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  font-style: normal;
+  animation: gradientShift 6s ease infinite;
+}
+
+/* ── [2] 히어로 배경도 살짝 더 선명하게 ── */
+.hero {
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(143,178,255,.22);
+}
+
+/* ── [2] 상품 카드: 반투명 + 흐림 + 부드러운 그림자 ── */
+.product-card {
+  background: rgba(255,255,255,0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255,255,255,0.65);
+  box-shadow: 0 4px 18px rgba(91,127,232,.10), 0 1px 4px rgba(91,127,232,.07);
+  border-radius: 20px;
+}
+.product-card:hover {
+  box-shadow: 0 10px 32px rgba(91,127,232,.18), 0 2px 8px rgba(91,127,232,.10);
+}
+
+/* ── [2] 등록 버튼·프로필 버튼 hover: 살짝 커지고 그림자 ── */
+.btn-primary:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 6px 18px rgba(59,110,245,.40);
+}
+.btn-profile:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px rgba(91,127,232,.28);
+}
+
+/* ── [2] 큰 카드(cat-tile) 개선 ── */
+/* 6개로 늘어나므로 PC 6칸, 좁으면 3칸 2줄 */
+.cat-tiles {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+@media (max-width: 860px) {
+  .cat-tiles { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 520px) {
+  .cat-tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cat-tile  { padding: 14px 8px; gap: 8px; }
+  .cat-tile-icon { width: 42px; height: 42px; }
+  .cat-tile-name { font-size: 12px; }
+}
+
+/* 큰 카드 기본 스타일 개선 */
+.cat-tile {
+  background: rgba(255,255,255,0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 2px solid transparent;
+  border-radius: 18px;
+  transition: transform .2s cubic-bezier(.22,1,.36,1),
+              box-shadow .2s,
+              border-color .2s;
+  box-shadow: 0 2px 10px rgba(91,127,232,.10);
+}
+.cat-tile:hover {
+  transform: translateY(-5px) scale(1.03);
+  box-shadow: 0 8px 24px rgba(91,127,232,.18);
+}
+.cat-tile:hover .cat-tile-icon svg {
+  transform: scale(1.14);
+  transition: transform .2s;
+}
+.cat-tile-icon svg { transition: transform .2s; }
+
+/* 선택(활성) 상태 */
+.cat-tile.is-active {
+  border-color: #3B6EF5;
+  box-shadow: 0 6px 20px rgba(59,110,245,.22), 0 0 0 3px rgba(59,110,245,.12);
+  transform: translateY(-3px);
+}
+
+/* 카드별 배경색 */
+.cat-tile-all    { background: rgba(240,244,255,0.82); }
+.cat-tile-all    .cat-tile-icon { background: rgba(143,178,255,.25); color: var(--blue-deep); }
+.cat-tile-avail  { background: rgba(236,253,245,0.82); }
+.cat-tile-avail  .cat-tile-icon {
+  background: rgba(34,197,94,.12);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+
+/* ── [2] "지금 거래 가능" 깜빡이는 초록 점 아이콘 ── */
+@keyframes availPulse {
+  0%   { transform: scale(1);   opacity: .6; }
+  50%  { transform: scale(1.9); opacity: 0; }
+  100% { transform: scale(1);   opacity: 0; }
+}
+.avail-pulse-wrap {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+}
+.avail-pulse-dot {
+  display: block;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #22c55e;
+  position: relative; z-index: 1;
+}
+.avail-pulse-ring {
+  display: block;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #22c55e;
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  animation: availPulse 2s ease-out infinite;
+}
+
+/* ── [2] 탭바(#tabBar)는 화면에서 완전히 숨기고 JS만 연결 ── */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important;
+  overflow: hidden !important; clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important; border: 0 !important;
+}
+
+/* ── [3] 진입 fade-up 애니메이션 ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.anim-fadeup {
+  animation: fadeUp 0.55s cubic-bezier(.22,1,.36,1) both;
+}
+.anim-delay-1 { animation-delay: 0.12s; }
+.anim-delay-2 { animation-delay: 0.22s; }
+
+/* 상품 카드 fade-in (JS MutationObserver로 .card-fadein 부여) */
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.card-fadein {
+  animation: cardFadeIn 0.28s cubic-bezier(.22,1,.36,1) both;
+}
+
+/* 스크롤 진입 (IntersectionObserver → .card-visible) */
+.product-card:not(.card-visible):not(.card-fadein) {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.product-card.card-visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* ── prefers-reduced-motion 갱신 ── */
+@media (prefers-reduced-motion: reduce) {
+  .hero-title-em {
+    background: none;
+    -webkit-text-fill-color: var(--blue-deep);
+    color: var(--blue-deep);
+    animation: none !important;
+  }
+  .anim-fadeup, .card-fadein, .avail-pulse-ring,
+  .product-card, .cat-tile, .blob {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
