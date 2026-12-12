@@ -289,7 +289,10 @@ let renderSeq = 0;
 function matchesSearch(p) {
   if (!searchKeyword) return true;
   const kw = searchKeyword.toLowerCase();
-  return [p.title, p.course].filter(Boolean).join(" ").toLowerCase().includes(kw);
+  // title, course, professor, description, sellerName, place 모두 검색
+  const haystack = [p.title, p.course, p.professor, p.description, p.sellerName, p.place]
+    .filter(Boolean).join(" ").toLowerCase();
+  return haystack.includes(kw);
 }
 
 function filterProducts(all) {
@@ -1013,6 +1016,13 @@ searchInput.addEventListener("input", () => {
   searchKeyword = searchInput.value.trim();
   renderList(false);
 });
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    searchKeyword = searchInput.value.trim();
+    renderList(false);
+  }
+});
 
 document.querySelectorAll('[data-action="back-to-list"]').forEach((btn) => {
   btn.addEventListener("click", () => showView("list"));
@@ -1025,11 +1035,13 @@ const ONBOARDING_KEY     = "campus-market-onboarding-dismissed";
 const onboardingBanner   = document.getElementById("onboardingBanner");
 const onboardingCloseBtn = document.getElementById("onboardingCloseBtn");
 
-if (localStorage.getItem(ONBOARDING_KEY)) onboardingBanner.hidden = true;
-onboardingCloseBtn.addEventListener("click", () => {
-  onboardingBanner.hidden = true;
-  localStorage.setItem(ONBOARDING_KEY, "1");
-});
+if (onboardingBanner && localStorage.getItem(ONBOARDING_KEY)) onboardingBanner.hidden = true;
+if (onboardingCloseBtn) {
+  onboardingCloseBtn.addEventListener("click", () => {
+    if (onboardingBanner) onboardingBanner.hidden = true;
+    localStorage.setItem(ONBOARDING_KEY, "1");
+  });
+}
 
 updateHeaderNickname();
 renderList(true);
@@ -1052,6 +1064,15 @@ if (heroSearchInput) {
     searchKeyword     = heroSearchInput.value.trim();
     renderList(false);
   });
+  heroSearchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      searchInput.value = heroSearchInput.value;
+      searchKeyword     = heroSearchInput.value.trim();
+      renderList(false);
+    }
+  });
+  // 헤더 searchInput → 히어로 동기화 (역방향, renderList는 호출하지 않음)
   searchInput.addEventListener("input", () => {
     heroSearchInput.value = searchInput.value;
   });
