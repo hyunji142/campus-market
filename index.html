@@ -11,8 +11,11 @@
 <body>
   <header class="app-header">
     <div class="header-brand">
-      <h1 class="app-title" id="homeBtn">campus-market</h1>
-      <p class="app-subtitle">대학생 교재 · 자취용품 중고거래</p>
+      <div class="header-title-row">
+        <h1 class="app-title" id="homeBtn">campus-market</h1>
+        <span class="kmu-badge">🏫 국민대</span>
+      </div>
+      <p class="app-subtitle">국민대 교재 · 자취용품 중고거래</p>
     </div>
     <!-- 헤더 검색창: 목록 외 화면(등록·상세·프로필)에서만 표시 -->
     <div class="header-search" id="headerSearch">
@@ -32,8 +35,8 @@
 
       <!-- ② 히어로 영역 -->
       <div class="hero" id="heroArea">
-        <h2 class="hero-title">우리 학교 교재와 자취용품,<br><em>믿고 거래하는 캠퍼스 마켓</em></h2>
-        <p class="hero-desc">다 쓴 전공 교재는 필요한 후배에게, 필요한 물건은 합리적인 가격에.</p>
+        <h2 class="hero-title">국민대 교재와 자취용품,<br><em>공강 시간에 교내에서 거래해요</em></h2>
+        <p class="hero-desc">다 쓴 전공 교재는 후배에게, 필요한 물건은 합리적인 가격에.</p>
         <div class="hero-search-wrap">
           <!-- 히어로 검색창은 #searchInput과 값을 공유 (app.js 미변경) -->
           <input type="search" id="heroSearchInput" class="search-input"
@@ -44,7 +47,7 @@
       <!-- 처음 온 사람용 안내 배너 -->
       <div id="onboardingBanner" class="onboarding-banner">
         <p class="onboarding-text">
-          👋 처음 오셨나요? <strong>[+ 상품 등록]</strong>으로 사진과 함께 물건을 올리고, 카드를 눌러 상세 정보를 확인해 보세요.
+          👋 국민대 학생끼리, 공강 시간에 학교 안에서 거래해요. <strong>[+ 상품 등록]</strong>으로 물건을 올리고, 카드를 눌러 판매자와 같이 비는 시간을 확인해 보세요.
         </p>
         <button type="button" class="onboarding-close" id="onboardingCloseBtn" aria-label="안내 닫기">✕</button>
       </div>
@@ -125,6 +128,21 @@
           <div id="imagePreview" class="image-preview" hidden>
             <img id="imagePreviewImg" alt="사진 미리보기" />
           </div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">거래 희망 장소</span>
+          <select name="place" id="placeInput">
+            <option value="">선택 안 함</option>
+            <option value="경영관">경영관</option>
+            <option value="북악관">북악관</option>
+            <option value="공학관">공학관</option>
+            <option value="예술관">예술관</option>
+            <option value="본부관">본부관</option>
+            <option value="성곡도서관">성곡도서관</option>
+            <option value="복지관">복지관</option>
+            <option value="기타 교내">기타 교내</option>
+          </select>
         </label>
 
         <label class="field">

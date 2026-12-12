@@ -1134,3 +1134,59 @@ body {
   }
   .ev-day-cell { font-size: 0.68rem; padding: 4px 1px; }
 }
+
+/* ===== 헤더 로고 행 (타이틀 + 배지 가로 배열) ===== */
+.header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 국민대 배지 */
+.kmu-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-tag);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+/* ===== 카드 장소 텍스트 ===== */
+.card-place {
+  font-size: 0.75rem;
+  color: var(--color-text-hint);
+  margin-top: 2px;
+}
+
+/* ===== 겹치는 시간 + 장소 한 줄 ===== */
+.free-time-meet {
+  font-size: 0.88rem;
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-sm);
+  padding: 9px 13px;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.free-time-meet strong {
+  font-weight: 700;
+}
+
+/* ===== 안전 거래 팁 박스 ===== */
+.safety-tip {
+  margin-top: var(--space-lg);
+  padding: 11px 14px;
+  background: var(--color-border-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  color: var(--color-text-hint);
+  line-height: 1.55;
+}

@@ -19,13 +19,14 @@ async function loadProducts() {
   return Array.isArray(data) ? data : (data.items ?? data.books ?? []);
 }
 
-async function saveProduct({ title, course, professor, price, imageUrl, description, sellerName, freeTimes }) {
+async function saveProduct({ title, course, professor, price, imageUrl, description, sellerName, freeTimes, place }) {
   const payload = { title, course, price };
   if (professor)   payload.professor   = professor;
   if (imageUrl)    payload.imageUrl    = imageUrl;
   if (description) payload.description = description;
   if (sellerName)  payload.sellerName  = sellerName;
   if (freeTimes && freeTimes.length) payload.freeTimes = freeTimes;
+  if (place)       payload.place       = place;
 
   const res = await fetch(API_URL, {
     method: "POST",
@@ -233,6 +234,7 @@ function createCard(product) {
   const fav        = isFavorite(product.id);
   const courseLine = product.course ? `<div class="card-subject">${escapeHtml(product.course)}</div>` : "";
   const badgesHtml = buildBadgesHtml(product);
+  const placeLine  = product.place  ? `<div class="card-place">📍 ${escapeHtml(product.place)}</div>` : "";
 
   card.innerHTML = `
     <div class="card-image">
@@ -244,6 +246,7 @@ function createCard(product) {
       ${badgesHtml}
       <div class="card-title">${escapeHtml(product.title)}</div>
       ${courseLine}
+      ${placeLine}
       <div class="card-price">${formatPrice(product.price)}</div>
     </div>`;
 
@@ -547,9 +550,16 @@ function buildFreeTimeMatchSection(product) {
   const overlap    = sellerTimes.filter((t) => myTimes.includes(t));
   const overlapStr = formatFreeTimes(overlap);
   const sellerStr  = formatFreeTimes(sellerTimes);
+  const place      = product.place ?? "";
+
+  // 겹치는 시간 + 장소 한 줄
+  let meetHtml = "";
+  if (overlap.length && place) {
+    meetHtml = `<p class="free-time-meet">📍 ${escapeHtml(overlapStr)}에 <strong>${escapeHtml(place)}</strong>에서 만나면 좋아요!</p>`;
+  }
 
   const matchHtml = overlap.length
-    ? `<div class="free-time-match">🤝 같이 비는 시간: <strong>${escapeHtml(overlapStr)}</strong></div>`
+    ? `<div class="free-time-match">🤝 같이 비는 시간: <strong>${escapeHtml(overlapStr)}</strong></div>${meetHtml}`
     : `<div class="free-time-no-match">겹치는 공강이 없어요. 연락해서 시간을 정해 보세요.</div>`;
 
   return `<div class="free-time-block">
@@ -575,6 +585,8 @@ async function showDetail(id) {
     ? `<div class="detail-row"><dt>과목명</dt><dd>${escapeHtml(product.course)}</dd></div>` : "";
   const professorRow = product.professor
     ? `<div class="detail-row"><dt>교수명</dt><dd>${escapeHtml(product.professor)}</dd></div>` : "";
+  const placeRow     = product.place
+    ? `<div class="detail-row"><dt>거래 장소</dt><dd>📍 ${escapeHtml(product.place)}</dd></div>` : "";
   const hasDesc  = product.description && String(product.description).trim();
   const descHtml = hasDesc
     ? escapeHtml(product.description)
@@ -589,13 +601,14 @@ async function showDetail(id) {
     <h3 class="detail-title">${escapeHtml(product.title)}</h3>
     <div class="detail-price">${formatPrice(product.price)}</div>
     <dl class="detail-meta">
-      ${sellerRow}${courseRow}${professorRow}
+      ${sellerRow}${courseRow}${professorRow}${placeRow}
     </dl>
     <div class="detail-description">
       <h4 class="detail-desc-title">상품 설명</h4>
       <p class="detail-desc-body">${descHtml}</p>
     </div>
-    ${buildFreeTimeMatchSection(product)}`;
+    ${buildFreeTimeMatchSection(product)}
+    <div class="safety-tip">🔒 안전 거래 팁: 교내 사람이 많은 공개 장소에서, 낮 시간에 직접 만나 확인하고 거래하세요.</div>`;
 
   // 상세 읽기 전용 시간표 렌더
   const detailTt = document.getElementById("detailTimetable");
@@ -675,6 +688,7 @@ productForm.addEventListener("submit", async (e) => {
   const course      = subjectInput.value.trim();
   const professor   = document.getElementById("professorInput").value.trim();
   const description = document.getElementById("descriptionInput").value.trim();
+  const place       = document.getElementById("placeInput").value;
   const sellerName  = loadNickname();
   const freeTimes   = loadMyFreeTimes();
 
@@ -690,7 +704,7 @@ productForm.addEventListener("submit", async (e) => {
   try {
     let imageUrl;
     if (selectedImageFile) imageUrl = await uploadImage(selectedImageFile);
-    await saveProduct({ title, course, professor, price: Number(price), imageUrl, description, sellerName, freeTimes });
+    await saveProduct({ title, course, professor, price: Number(price), imageUrl, description, sellerName, freeTimes, place });
   } catch (err) {
     showFormAlert(`등록에 실패했습니다: ${escapeHtml(err.message)}`);
     submitBtn.disabled = false; submitBtn.textContent = "등록하기";
