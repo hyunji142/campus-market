@@ -962,3 +962,33 @@ body {
   /* 데스크톱: listView의 등록 버튼은 헤더 버튼으로 대체 */
   #listView .view-bar .btn-primary { display: none; }
 }
+
+/* ===== 헤더 닉네임 ===== */
+.profile-btn-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.header-nickname {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-sub);
+  white-space: nowrap;
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+  .header-nickname { display: none; }
+}
+
+/* ===== 시간표 — 시간대 헤더 셀 너비 ===== */
+.timetable thead th {
+  font-size: 0.68rem;
+  min-width: 44px;
+  padding: 5px 2px;
+  letter-spacing: -0.2px;
+}

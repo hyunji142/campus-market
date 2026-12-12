@@ -20,7 +20,10 @@
              placeholder="책 제목, 과목명으로 검색" autocomplete="off" />
     </div>
     <button type="button" class="btn btn-primary btn-header-register" id="goToFormBtn">+ 상품 등록</button>
-    <button type="button" class="btn-profile" id="profileBtn" aria-label="내 프로필">👤</button>
+    <div class="profile-btn-wrap">
+      <button type="button" class="btn-profile" id="profileBtn" aria-label="내 프로필">👤</button>
+      <span id="headerNickname" class="header-nickname"></span>
+    </div>
   </header>
 
   <main class="app-main">
@@ -41,7 +44,7 @@
       <!-- 처음 온 사람용 안내 배너 -->
       <div id="onboardingBanner" class="onboarding-banner">
         <p class="onboarding-text">
-          👋 처음 오셨나요? <strong>[+ 상품 등록]</strong>으로 사진과 함께 물건을 올리고, 카드를 눌러 상세 정보를 확인해 보세요. 로그인 없이 바로 쓸 수 있어요.
+          👋 처음 오셨나요? <strong>[+ 상품 등록]</strong>으로 사진과 함께 물건을 올리고, 카드를 눌러 상세 정보를 확인해 보세요.
         </p>
         <button type="button" class="onboarding-close" id="onboardingCloseBtn" aria-label="안내 닫기">✕</button>
       </div>
@@ -152,7 +155,7 @@
         <button type="button" class="btn btn-ghost" data-action="back-to-list">← 목록으로</button>
       </div>
 
-      <p class="demo-notice">데모 사용자 모드 · 로그인 기능은 준비 중</p>
+      <p class="demo-notice" hidden>데모 사용자 모드 · 로그인 기능은 준비 중</p>
 
       <!-- 닉네임 -->
       <div class="profile-card">
@@ -174,8 +177,8 @@
             <thead>
               <tr>
                 <th></th>
-                <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
-                <th>6</th><th>7</th><th>8</th><th>9</th>
+                <th>09:00</th><th>10:00</th><th>11:00</th><th>12:00</th><th>13:00</th>
+                <th>14:00</th><th>15:00</th><th>16:00</th><th>17:00</th><th>18:00</th>
               </tr>
             </thead>
             <tbody>
