@@ -294,11 +294,9 @@ function matchesSearch(p) {
 
 function filterProducts(all) {
   let list = all;
-  if      (currentTab === "교재")          list = list.filter((p) => p.course);
-  else if (currentTab === "자취용품")       list = list.filter((p) => !p.course);
-  else if (currentTab === "찜목록")         list = list.filter((p) => isFavorite(p.id));
-  else if (currentTab === "과목별")         list = list.filter((p) => p.course);
-  else if (currentTab === "지금거래가능")   list = list.filter(isAvailableNow);
+  if      (currentTab === "교재")     list = list.filter((p) => p.course);
+  else if (currentTab === "자취용품") list = list.filter((p) => !p.course);
+  else if (currentTab === "찜목록")   list = list.filter((p) => isFavorite(p.id));
   return list.filter(matchesSearch);
 }
 
@@ -327,16 +325,9 @@ function createCard(product) {
   const badgesHtml = buildBadgesHtml(product);
   const placeLine  = product.place  ? `<div class="card-place">📍 ${escapeHtml(product.place)}</div>` : "";
 
-  // 거래 가능 배지
-  const avail = getAvailabilityBadge(product);
-  const availBadge = avail
-    ? `<span class="avail-badge ${avail.type === "now" ? "avail-now" : "avail-today"}">${escapeHtml(avail.label)}</span>`
-    : "";
-
   card.innerHTML = `
     <div class="card-image">
       ${buildImageHtml(product, "card-img")}
-      ${availBadge}
       <button type="button" class="fav-btn ${fav ? "is-fav" : ""}"
               aria-label="찜하기" aria-pressed="${fav}">${fav ? "♥" : "♡"}</button>
     </div>
@@ -399,20 +390,12 @@ async function renderList(forceReload = false) {
   const list = filterProducts(cachedProducts);
   updateCountBadge(list.length);
 
-  if (currentTab === "과목별") {
-    productGrid.hidden   = true;
-    subjectGroups.hidden = false;
-    renderSubjectGroups(list);
-    return;
-  }
-
   productGrid.hidden   = false;
   subjectGroups.hidden = true;
 
   if (!list.length) {
     emptyListMsg.hidden      = false;
     emptyListMsg.textContent =
-      currentTab === "지금거래가능" ? "지금 거래 가능한 상품이 없어요 (공강이 겹치는 판매자 없음)" :
       searchKeyword           ? "검색 결과가 없어요" :
       currentTab === "찜목록" ? "찜한 상품이 없어요" : "등록된 상품이 없습니다.";
     return;
